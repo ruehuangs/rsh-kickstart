@@ -8,7 +8,11 @@
 //   node wiki.mjs mark <单元ID...>     记录这些单元已摄入（来源已不存在的会从清单中移除）
 //   node wiki.mjs mark --all           把当前所有来源记为已摄入
 //   node wiki.mjs lint [--json]        结构检查：坏链接、孤立页、未进目录、缺 frontmatter、来源失效
+//   node wiki.mjs hook                 Claude Code Stop hook：有新的待摄入来源时，提示主会话启动 wiki-ingester 子代理
 // 通用参数：--root <项目根，默认当前目录>  --wiki <wiki 目录，默认 wiki>
+//
+// init 会把本脚本复制到项目的 .claude/hooks/rsh-wiki.mjs，hook 和子代理都用那份副本，
+// 所以队友即使没装 rsh-wiki skill 也能用。
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -24,17 +28,34 @@ const opt = (name, def) => {
 const flag = (name) => argv.includes('--' + name);
 const positional = argv.slice(1).filter((a, i, arr) => !a.startsWith('--') && !VALUED.has(arr[i - 1]));
 
-const ROOT = path.resolve(opt('root', process.cwd()));
+// hook 模式下，Claude Code 通过 stdin 传入 JSON（含 cwd、stop_hook_active）
+let HOOK_INPUT = {};
+if (cmd === 'hook') {
+  try { HOOK_INPUT = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { HOOK_INPUT = {}; }
+}
+const defaultRoot = cmd === 'hook' ? process.env.CLAUDE_PROJECT_DIR || HOOK_INPUT.cwd || process.cwd() : process.cwd();
+const ROOT = path.resolve(opt('root', defaultRoot));
 const WIKI = opt('wiki', 'wiki').replace(/\\/g, '/').replace(/\/+$/, '');
 const WIKI_ABS = path.join(ROOT, WIKI);
 const CONFIG = path.join(WIKI_ABS, 'wiki.config.json');
 const MANIFEST = path.join(WIKI_ABS, '.manifest.json');
-const SKILL_DIR = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const HOOK_STATE = path.join(WIKI_ABS, '.hook-state.json'); // 本机状态，不提交
+const SELF = fileURLToPath(import.meta.url);
+const SKILL_DIR = path.dirname(path.dirname(SELF));
+const PROJECT_SCRIPT = '.claude/hooks/rsh-wiki.mjs';
+const HOOK_COMMAND = `node "$CLAUDE_PROJECT_DIR/${PROJECT_SCRIPT}" hook`;
 const today = () => new Date().toISOString().slice(0, 10);
 
-// 先匹配到的规则生效，所以更具体的规则要放在前面（例如 archive 在 changes 之前）
+// 先匹配到的规则生效，所以更具体的规则要放在前面（例如 archive 在 changes 之前）。
+// 过程文档统一放在 wiki/raw/ 下；OpenSpec 必须留在 openspec/（CLI 依赖这个目录）；
+// docs/ 下的旧位置保留，兼容迁移前的文档。
 const defaultConfig = () => ({
+  autoIngest: true,
   sources: [
+    { kind: 'superpowers-spec', glob: `${WIKI}/raw/superpowers/specs/**/*.md` },
+    { kind: 'superpowers-plan', glob: `${WIKI}/raw/superpowers/plans/**/*.md` },
+    { kind: 'adr', glob: `${WIKI}/raw/adr/**/*.md` },
+    { kind: 'raw', glob: `${WIKI}/raw/**` },
     { kind: 'openspec-spec', glob: 'openspec/specs/*/spec.md' },
     { kind: 'openspec-archive', glob: 'openspec/changes/archive/*/**', group: 'openspec/changes/archive/*' },
     { kind: 'openspec-change', glob: 'openspec/changes/*/**', group: 'openspec/changes/*' },
@@ -46,7 +67,6 @@ const defaultConfig = () => ({
     { kind: 'changelog', glob: 'CHANGELOG.md' },
     { kind: 'readme', glob: 'README.md' },
     { kind: 'doc', glob: 'docs/**/*.md' },
-    { kind: 'raw', glob: `${WIKI}/raw/**` },
   ],
 });
 
@@ -145,6 +165,9 @@ function computeScan() {
 
 // ---- 命令 ----
 function init() {
+  if (!fs.existsSync(path.join(SKILL_DIR, 'references', 'schema.md'))) {
+    fail('init 需要用 rsh-wiki skill 目录下的 scripts/wiki.mjs 运行（项目里的 .claude/hooks/rsh-wiki.mjs 副本只支持 scan / mark / lint / hook）');
+  }
   const created = [];
   const skipped = [];
   const ensureFile = (rel, content) => {
@@ -154,7 +177,7 @@ function init() {
     fs.writeFileSync(f, content);
     created.push(`${WIKI}/${rel}`);
   };
-  for (const d of ['sources', 'capabilities', 'decisions', 'concepts', 'analyses', 'raw']) {
+  for (const d of ['sources', 'capabilities', 'decisions', 'concepts', 'analyses', 'raw', 'raw/superpowers/specs', 'raw/superpowers/plans', 'raw/adr']) {
     fs.mkdirSync(path.join(WIKI_ABS, d), { recursive: true });
     if (fs.readdirSync(path.join(WIKI_ABS, d)).length === 0) ensureFile(`${d}/.gitkeep`, '');
   }
@@ -164,6 +187,58 @@ function init() {
   ensureFile('index.md', '# 知识库目录\n\n> 由 LLM 维护。每次摄入后更新。格式见 [SCHEMA.md](SCHEMA.md)。\n\n## 概览\n\n- [项目概览](overview.md) — 项目做什么、能力地图、当前进行中的事\n\n## 能力\n\n## 决策\n\n## 概念\n\n## 分析\n\n## 来源\n');
   ensureFile('log.md', `# 知识库日志\n\n> 只追加。查看最近 5 条：\`grep "^## \\[" ${WIKI}/log.md | tail -5\`\n\n## [${today()}] init | 初始化知识库\n\n建立目录骨架和规则文件。\n`);
   ensureFile('overview.md', `---\ntype: overview\nsources: []\nupdated: ${today()}\n---\n\n# 项目概览\n\n> 尚未摄入任何来源。摄入后在这里综合：项目做什么、能力地图、架构要点、当前进行中的变更。\n`);
+
+  // 自动摄入：项目内的脚本副本、子代理定义、Stop hook、.gitignore
+  const projectScript = path.join(ROOT, PROJECT_SCRIPT);
+  fs.mkdirSync(path.dirname(projectScript), { recursive: true });
+  const selfCode = fs.readFileSync(SELF, 'utf8');
+  if (path.resolve(projectScript) === path.resolve(SELF)) skipped.push(PROJECT_SCRIPT);
+  else if (fs.existsSync(projectScript) && fs.readFileSync(projectScript, 'utf8') === selfCode) skipped.push(PROJECT_SCRIPT);
+  else {
+    const existed = fs.existsSync(projectScript);
+    fs.writeFileSync(projectScript, selfCode);
+    created.push(`${PROJECT_SCRIPT}${existed ? '（已更新到当前版本）' : ''}`);
+  }
+
+  const agentFile = path.join(ROOT, '.claude', 'agents', 'wiki-ingester.md');
+  if (fs.existsSync(agentFile)) skipped.push('.claude/agents/wiki-ingester.md');
+  else {
+    fs.mkdirSync(path.dirname(agentFile), { recursive: true });
+    fs.copyFileSync(path.join(SKILL_DIR, 'references', 'wiki-ingester.md'), agentFile);
+    created.push('.claude/agents/wiki-ingester.md');
+  }
+
+  const settingsFile = path.join(ROOT, '.claude', 'settings.json');
+  const settings = readJson(settingsFile, {});
+  settings.hooks = settings.hooks || {};
+  settings.hooks.Stop = settings.hooks.Stop || [];
+  const hasHook = settings.hooks.Stop.some((g) => (g.hooks || []).some((h) => String(h.command || '').includes('rsh-wiki.mjs')));
+  if (hasHook) skipped.push('.claude/settings.json（Stop hook 已存在）');
+  else {
+    settings.hooks.Stop.push({ hooks: [{ type: 'command', command: HOOK_COMMAND, timeout: 60 }] });
+    created.push('.claude/settings.json（追加 Stop hook）');
+  }
+  // 子代理在后台运行，遇到权限确认会卡住，所以预先放行它要做的事。
+  // 已被 deny / ask 列出的规则说明有人特意限制过，不覆盖。
+  settings.permissions = settings.permissions || {};
+  const allow = (settings.permissions.allow = settings.permissions.allow || []);
+  const restricted = [...(settings.permissions.deny || []), ...(settings.permissions.ask || [])];
+  const rules = [`Edit(/${WIKI}/**)`, `Bash(node ${PROJECT_SCRIPT} *)`, 'Agent(wiki-ingester)'];
+  const added = rules.filter((r) => !allow.includes(r) && !restricted.includes(r));
+  const blocked = rules.filter((r) => restricted.includes(r));
+  allow.push(...added);
+  if (added.length) created.push(`.claude/settings.json（放行 ${added.join('、')}）`);
+  if (blocked.length) skipped.push(`.claude/settings.json（${blocked.join('、')} 已在 deny/ask 中，未放行，自动摄入可能需要人工确认）`);
+  if (!hasHook || added.length) writeJson(settingsFile, settings);
+
+  const gitignore = path.join(ROOT, '.gitignore');
+  const ignoreLine = `${WIKI}/.hook-state.json`;
+  const current = fs.existsSync(gitignore) ? fs.readFileSync(gitignore, 'utf8') : '';
+  if (current.split(/\r?\n/).includes(ignoreLine)) skipped.push('.gitignore');
+  else {
+    fs.writeFileSync(gitignore, current + (current && !current.endsWith('\n') ? '\n' : '') + ignoreLine + '\n');
+    created.push(`.gitignore（追加 ${ignoreLine}）`);
+  }
   console.log(`已创建 (${created.length})`);
   created.forEach((x) => console.log(`  + ${x}`));
   if (skipped.length) {
@@ -292,6 +367,43 @@ function lint() {
   console.log(`\n结构问题 ${total} 个。` + (pendingTotal ? `另有 ${pendingTotal} 个来源未摄入（运行 scan 查看）。` : '所有来源都已摄入。'));
 }
 
-const COMMANDS = { init, scan, mark, lint };
-if (!COMMANDS[cmd]) fail('用法：node wiki.mjs <init|scan|mark|lint> [--root 项目根] [--wiki wiki目录] [--json]');
-COMMANDS[cmd]();
+// Stop hook：每轮回答结束时运行。待摄入的来源集合与上次提示时不同，才阻止结束并提示主会话
+// 启动 wiki-ingester 子代理；同一批来源只提示一次，避免反复打扰。任何异常都静默退出，不影响会话。
+function hook() {
+  if (HOOK_INPUT.stop_hook_active || !fs.existsSync(CONFIG)) return;
+  if (readJson(CONFIG).autoIngest === false) return;
+  const { s } = computeScan();
+  const pending = [
+    ...s.new.map((u) => `+${u.id}@${u.hash}`),
+    ...s.changed.map((u) => `~${u.id}@${u.hash}`),
+    ...s.archived.map((a) => `>${a.from}>${a.to}`),
+    ...s.deleted.map((d) => `-${d.id}`),
+  ].sort();
+  if (!pending.length) {
+    if (fs.existsSync(HOOK_STATE)) fs.rmSync(HOOK_STATE);
+    return;
+  }
+  const sig = crypto.createHash('sha256').update(pending.join('\n')).digest('hex').slice(0, 16);
+  if (readJson(HOOK_STATE, {}).sig === sig) return;
+  writeJson(HOOK_STATE, { sig, notifiedAt: new Date().toISOString() });
+
+  const lines = [
+    ...s.new.map((u) => `  + [${u.kind}] ${u.id}`),
+    ...s.changed.map((u) => `  ~ [${u.kind}] ${u.id}`),
+    ...s.archived.map((a) => `  > ${a.from} → ${a.to}`),
+    ...s.deleted.map((d) => `  - [${d.kind}] ${d.id}`),
+  ];
+  const shown = lines.slice(0, 15).join('\n') + (lines.length > 15 ? `\n  ……共 ${lines.length} 项` : '');
+  const reason =
+    `[rsh-wiki] 知识库有 ${lines.length} 个来源待摄入：\n${shown}\n\n` +
+    '请在后台启动 wiki-ingester 子代理（subagent_type: wiki-ingester）处理，提示词写"摄入 wiki 中待摄入的来源"即可，' +
+    '然后用一句话告诉用户已在后台摄入，结束本轮。不要自己摄入，也不要等待它完成。' +
+    `如果用户之前明确说过暂不摄入，就忽略本提示。（关闭自动摄入：把 ${WIKI}/wiki.config.json 中的 autoIngest 设为 false）`;
+  console.log(JSON.stringify({ decision: 'block', reason }));
+}
+
+const COMMANDS = { init, scan, mark, lint, hook };
+if (!COMMANDS[cmd]) fail('用法：node wiki.mjs <init|scan|mark|lint|hook> [--root 项目根] [--wiki wiki目录] [--json]');
+if (cmd === 'hook') {
+  try { hook(); } catch { /* hook 失败不能影响会话 */ }
+} else COMMANDS[cmd]();

@@ -82,7 +82,8 @@ rsh-kickstart/
 └── skills/rsh-wiki/                       ← 开发文档知识库
     ├── SKILL.md                           ← /rsh-wiki 入口
     ├── references/schema.md               ← 知识库规则模板，初始化时复制到项目的 wiki/SCHEMA.md
-    └── scripts/wiki.mjs                   ← 辅助脚本：init / scan / mark / lint
+    ├── references/wiki-ingester.md        ← 摄入子代理模板，初始化时复制到项目的 .claude/agents/
+    └── scripts/wiki.mjs                   ← 辅助脚本：init / scan / mark / lint / hook
 ```
 
 ---
@@ -168,22 +169,25 @@ npm install -g agent-browser && agent-browser install   # 用了 agent-browser �
 
 开发过程中会产出大量文档：OpenSpec 的规范和变更、superpowers 的设计和计划、ADR、会议纪要、调研资料……它们散落在各处，彼此没有关联。时间一长，"这个功能为什么这样设计""经历过哪几次修改"就很难说清了。
 
-`rsh-wiki` 按 Karpathy 的 [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) 模式，把这些文档统一整理成一个**由 LLM 维护、互相链接的项目知识库**，放在项目的 `wiki/` 目录里：
+`rsh-wiki` 按 Karpathy 的 [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) 模式，把这些文档统一管理起来：
 
 | 层 | 位置 | 谁来维护 |
 |---|---|---|
-| 原始来源 | `openspec/`、`docs/superpowers/`、`docs/adr/`、`CHANGELOG.md`、`wiki/raw/` 等，**留在原位** | 人和各个工具；wiki 只读不改 |
-| 知识库 | `wiki/`：能力页、决策页、概念页、来源摘要、`index.md` 目录、`log.md` 日志 | LLM |
+| 原始来源 | **过程文档统一放在 `wiki/raw/`**（superpowers 设计和计划、ADR、会议纪要、调研……）；OpenSpec 留在 `openspec/`（CLI 依赖这个目录） | 人和各个工具；写好后不再修改 |
+| 知识库 | `wiki/`：能力页、决策页、概念页、来源摘要、`index.md` 目录、`log.md` 日志 | `wiki-ingester` 子代理 |
 | 规则 | `wiki/SCHEMA.md` | 人和 LLM 一起演进 |
 
+**自动摄入**：每轮回答结束时，Stop hook 检查有没有新的或改过的文档；有的话，提示 Claude 在后台启动 `wiki-ingester` 子代理去整理，不打断当前工作。同一批文档只提示一次。
+
 ```
-/rsh-wiki init          # 建立 wiki/ 骨架，并在 CLAUDE.md 里写上使用说明
-/rsh-wiki ingest        # 摄入新增或变更的文档，更新相关页面
+/rsh-wiki init          # 建立 wiki/、子代理、hook，并把"文档放哪里"写进 CLAUDE.md
+/rsh-wiki ingest        # 手动触发摄入（平时不需要，hook 会自动触发）
 /rsh-wiki query 登录功能经历了哪些变更？
 /rsh-wiki lint          # 体检：坏链接、孤立页、矛盾、过时内容
 ```
 
+- **文档位置靠 CLAUDE.md 约定**：superpowers 允许用户偏好覆盖它的默认目录，所以设计和计划会直接写进 `wiki/raw/superpowers/`
 - **增量摄入**：脚本给每个来源记录指纹，只处理新增和变更的文档；OpenSpec 变更归档时会被识别为"归档"，而不是"删一个、新增一个"
-- **以规范为准**：来源之间说法不一致时，按 `openspec/specs` > 已归档变更 > ADR > superpowers 设计和计划 > 进行中的变更 > 其他 判断，并在页面上标出矛盾，不会悄悄抹平
-- **与开发流程配合**：OpenSpec 归档、superpowers 完成计划之后摄入一次，知识库就会跟着项目一起长
+- **以规范为准**：来源之间说法不一致时，按 `openspec/specs` > 已归档变更 > ADR > superpowers 设计和计划 > 进行中的变更 > 其他 判断，并在页面上标出矛盾
+- **随仓库共享**：脚本副本、子代理、hook 都写在项目的 `.claude/` 里，队友不装这个 skill 也能自动摄入（需要 Node.js）
 - 页面使用标准相对链接，在 GitHub 上能直接浏览，也可以把 `wiki/` 当作 Obsidian vault 打开看图谱

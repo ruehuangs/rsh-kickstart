@@ -14,20 +14,20 @@
 
 ### 1. 原始来源（只读）
 
-开发文档**留在原来的位置**，wiki 只读不改。来源范围在 `wiki.config.json` 中配置，先匹配到的规则生效：
+**开发过程中产出的文档统一放在 `wiki/raw/` 下**，唯一的例外是 OpenSpec：它的 CLI 只认 `openspec/` 目录，而且 `openspec/specs` 是项目的现行规范，所以保持原位，照常摄入。wiki 对所有来源只读不改。
 
 | kind | 位置 | 内容 |
 |---|---|---|
+| `superpowers-spec` | `wiki/raw/superpowers/specs/<日期>-<主题>-design.md` | brainstorming 产出的设计 |
+| `superpowers-plan` | `wiki/raw/superpowers/plans/<日期>-<名称>.md` | 实现计划 |
+| `adr` | `wiki/raw/adr/<编号>-<名称>.md` | 架构决策记录 |
+| `raw` | `wiki/raw/<类别>/<日期>-<主题>.md` | 其他过程文档：会议纪要（`meetings/`）、调研（`research/`）、问题排查（`investigations/`）、聊天记录、外部文章…… |
 | `openspec-spec` | `openspec/specs/<能力>/spec.md` | 系统**当前**行为的规范 |
 | `openspec-archive` | `openspec/changes/archive/<日期>-<名称>/` | 已完成的变更：为什么改、怎么设计、做了哪些任务 |
 | `openspec-change` | `openspec/changes/<名称>/` | 进行中的变更，**尚未成为事实** |
-| `superpowers-spec` | `docs/superpowers/specs/<日期>-<主题>-design.md` | brainstorming 产出的设计 |
-| `superpowers-plan` | `docs/superpowers/plans/`、`docs/plans/` | 实现计划 |
-| `adr` | `docs/adr/`、`docs/decisions/` | 架构决策记录 |
-| `changelog` / `readme` / `doc` | `CHANGELOG.md`、`README.md`、`docs/**` | 其他项目文档 |
-| `raw` | `wiki/raw/` | 人放进来的其他资料：会议纪要、调研、聊天记录、外部文章 |
+| 兼容旧位置 | `docs/superpowers/`、`docs/plans/`、`docs/adr/`、`docs/decisions/`、`CHANGELOG.md`、`README.md`、`docs/**` | 迁移前的文档，照常摄入 |
 
-OpenSpec 的一个变更（proposal、design、tasks、specs 增量）作为**一个来源单元**整体处理；其他来源按文件处理。
+来源范围在 `wiki.config.json` 中配置，先匹配到的规则生效。OpenSpec 的一个变更（proposal、design、tasks、specs 增量）作为**一个来源单元**整体处理；其他来源按文件处理。
 
 ### 2. wiki（LLM 全权维护）
 
@@ -42,10 +42,17 @@ wiki/
 ├── decisions/         每个重要决策一页
 ├── concepts/          领域概念、术语
 ├── analyses/          值得保留的问答结果
-├── raw/               其他原始资料（只读）
-├── wiki.config.json   来源范围配置
-└── .manifest.json     已摄入的来源及其指纹（由脚本维护，不要手改）
+├── raw/               原始来源（只读）：superpowers/、adr/、meetings/、research/ ……
+├── wiki.config.json   来源范围配置；autoIngest 开关
+├── .manifest.json     已摄入的来源及其指纹（由脚本维护，不要手改）
+└── .hook-state.json   自动摄入的提示状态（本机文件，不提交）
 ```
+
+项目里还有三个配套文件，由 `/rsh-wiki init` 安装：
+
+- `.claude/hooks/rsh-wiki.mjs`：辅助脚本（scan / mark / lint / hook）
+- `.claude/agents/wiki-ingester.md`：负责摄入的子代理
+- `.claude/settings.json` 中的 Stop hook：触发自动摄入
 
 ### 3. 规则
 
@@ -160,12 +167,21 @@ wiki/
 
 ## 操作
 
-辅助脚本：`node <rsh-wiki skill 目录>/scripts/wiki.mjs <命令>`，在项目根执行。下文简写为 `wiki.mjs`。
+辅助脚本：`node .claude/hooks/rsh-wiki.mjs <命令>`，在项目根执行。下文简写为 `wiki.mjs`。
+
+### 自动摄入
+
+每轮回答结束时，Stop hook 会运行 `wiki.mjs hook` 检查来源：
+
+- 有新的待摄入来源时，hook 提示主会话**在后台启动 `wiki-ingester` 子代理**，主会话不自己摄入，也不等它完成
+- 同一批待摄入来源只提示一次；来源再有变化才会再次提示
+- 子代理按下面的 ingest 规则以**批量模式**处理：不提问，需要人判断的地方用 callout 标出、记进 log，最后返回一份报告
+- 关闭：把 `wiki.config.json` 中的 `autoIngest` 设为 `false`。之后用 `/rsh-wiki ingest` 手动摄入
 
 ### ingest（摄入）
 
 1. `wiki.mjs scan`：查看新增、变更、已归档、已删除的来源单元
-2. **默认一次处理一个单元**，和用户简短讨论要点后再写。用户说"批量"时可以连续处理，最后统一汇报
+2. **手动摄入时默认一次处理一个单元**，和用户简短讨论要点后再写。用户说"批量"时可以连续处理，最后统一汇报。子代理自动摄入时一律批量
 3. 对每个单元：
    1. 读完该单元的全部文件
    2. 写或更新 source 页
@@ -230,10 +246,19 @@ grep "^## \[" wiki/log.md | tail -5
 
 ## 与开发流程配合
 
-- OpenSpec `/opsx:archive` 之后：摄入这次归档
-- superpowers 写完设计或计划、计划执行完成后：摄入
-- 有会议纪要、调研资料时：放进 `wiki/raw/`，然后摄入
-- 回答"为什么这样设计""这个功能经历了什么""之前讨论过什么"时：先查 wiki
+**文档放哪里**（写进项目 CLAUDE.md，所有会话都遵守）：
+
+| 文档 | 位置 |
+|---|---|
+| superpowers 设计 | `wiki/raw/superpowers/specs/YYYY-MM-DD-<主题>-design.md` |
+| superpowers 计划 | `wiki/raw/superpowers/plans/YYYY-MM-DD-<名称>.md` |
+| ADR | `wiki/raw/adr/<编号>-<名称>.md` |
+| 会议纪要、调研、问题排查等 | `wiki/raw/<类别>/YYYY-MM-DD-<主题>.md` |
+| OpenSpec | 保持在 `openspec/`，不要移动 |
+
+文档写好后不需要做别的：Stop hook 会在这一轮结束时发现它，交给子代理摄入。OpenSpec `/opsx:archive` 之后同样会被自动发现。
+
+回答"为什么这样设计""这个功能经历了什么""之前讨论过什么"时，先查 wiki。
 
 ## 可选：Obsidian
 
