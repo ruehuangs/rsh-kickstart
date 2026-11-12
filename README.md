@@ -173,9 +173,28 @@ npm install -g agent-browser && agent-browser install   # 用了 agent-browser �
 
 | 层 | 位置 | 谁来维护 |
 |---|---|---|
-| 原始来源 | **过程文档统一放在 `wiki/raw/`**（superpowers 设计和计划、ADR、会议纪要、调研……）；OpenSpec 留在 `openspec/`（CLI 依赖这个目录） | 人和各个工具；写好后不再修改 |
+| 原始来源 | **过程文档按类别放在 `wiki/raw/<类别>/`**（见下表）；OpenSpec 留在 `openspec/`（CLI 依赖这个目录） | 人和各个工具；写好后不再修改 |
 | 知识库 | `wiki/`：能力页、决策页、概念页、来源摘要、`index.md` 目录、`log.md` 日志 | `wiki-ingester` 子代理 |
 | 规则 | `wiki/SCHEMA.md` | 人和 LLM 一起演进 |
+
+**`wiki/raw/` 的类别**（目录决定摄入时按哪一类处理）：
+
+| 目录 | 放什么 |
+|---|---|
+| `superpowers/specs/`、`superpowers/plans/` | superpowers 的设计和计划 |
+| `claude-plans/` | Claude Code plan 模式的计划（init 会设置 `plansDirectory` 自动写到这里） |
+| `adr/` | 架构决策记录 |
+| `requirements/` | 需求、PRD、用户故事 |
+| `design/`、`api/` | 技术方案、架构说明；接口文档、协议 |
+| `meetings/` | 会议纪要、讨论记录 |
+| `research/` | 调研、技术选型、exa / searchcode / context7 查到的结论 |
+| `investigations/` | 问题排查、事故复盘、性能分析 |
+| `reviews/` | 代码审查、验收、测试报告、agent-browser 验证记录 |
+| `releases/` | 发布说明、上线记录 |
+| `references/` | 外部文章、第三方资料 |
+| `notes/` | 放不进以上类别的 |
+
+每一类摄入时提炼的重点不同：比如会议纪要里的决定会写进决策页，问题排查会写进对应能力页的"已知问题"，发布说明会给变更历史标上版本号。
 
 **自动摄入**：每轮回答结束时，Stop hook 检查有没有新的或改过的文档；有的话，提示 Claude 在后台启动 `wiki-ingester` 子代理去整理，不打断当前工作。同一批文档只提示一次。
 

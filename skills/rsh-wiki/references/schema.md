@@ -14,18 +14,30 @@
 
 ### 1. 原始来源（只读）
 
-**开发过程中产出的文档统一放在 `wiki/raw/` 下**，唯一的例外是 OpenSpec：它的 CLI 只认 `openspec/` 目录，而且 `openspec/specs` 是项目的现行规范，所以保持原位，照常摄入。wiki 对所有来源只读不改。
+**开发过程中产出的文档统一放在 `wiki/raw/<类别>/` 下**，类别目录决定它的 kind。唯一的例外是 OpenSpec：它的 CLI 只认 `openspec/` 目录，而且 `openspec/specs` 是项目的现行规范，所以保持原位，照常摄入。wiki 对所有来源只读不改。
 
-| kind | 位置 | 内容 |
-|---|---|---|
-| `superpowers-spec` | `wiki/raw/superpowers/specs/<日期>-<主题>-design.md` | brainstorming 产出的设计 |
-| `superpowers-plan` | `wiki/raw/superpowers/plans/<日期>-<名称>.md` | 实现计划 |
-| `adr` | `wiki/raw/adr/<编号>-<名称>.md` | 架构决策记录 |
-| `raw` | `wiki/raw/<类别>/<日期>-<主题>.md` | 其他过程文档：会议纪要（`meetings/`）、调研（`research/`）、问题排查（`investigations/`）、聊天记录、外部文章…… |
-| `openspec-spec` | `openspec/specs/<能力>/spec.md` | 系统**当前**行为的规范 |
-| `openspec-archive` | `openspec/changes/archive/<日期>-<名称>/` | 已完成的变更：为什么改、怎么设计、做了哪些任务 |
-| `openspec-change` | `openspec/changes/<名称>/` | 进行中的变更，**尚未成为事实** |
-| 兼容旧位置 | `docs/superpowers/`、`docs/plans/`、`docs/adr/`、`docs/decisions/`、`CHANGELOG.md`、`README.md`、`docs/**` | 迁移前的文档，照常摄入 |
+| kind | 位置 | 放什么 | 谁产出 |
+|---|---|---|---|
+| `superpowers-spec` | `wiki/raw/superpowers/specs/` | brainstorming 产出的设计 | superpowers |
+| `superpowers-plan` | `wiki/raw/superpowers/plans/` | 实现计划 | superpowers |
+| `claude-plan` | `wiki/raw/claude-plans/` | plan 模式的计划 | Claude Code（`plansDirectory` 设置） |
+| `adr` | `wiki/raw/adr/` | 架构决策记录 | 人 / Claude |
+| `requirement` | `wiki/raw/requirements/` | 需求、PRD、用户故事、issue 描述 | 产品 / 人 |
+| `design` | `wiki/raw/design/` | 不走 superpowers 的技术方案、架构说明、数据模型 | 人 / Claude |
+| `api` | `wiki/raw/api/` | 接口文档、协议、数据格式、第三方接口说明 | 人 / Claude |
+| `meeting` | `wiki/raw/meetings/` | 会议纪要、讨论记录 | 人 |
+| `research` | `wiki/raw/research/` | 调研、技术选型、用 exa / searchcode / context7 查到的结论 | Claude / 人 |
+| `investigation` | `wiki/raw/investigations/` | 问题排查、事故复盘、性能分析 | Claude / 人 |
+| `review` | `wiki/raw/reviews/` | 代码审查、验收、测试报告、agent-browser 验证记录 | Claude / 人 |
+| `release` | `wiki/raw/releases/` | 发布说明、上线记录 | 人 / Claude |
+| `reference` | `wiki/raw/references/` | 外部文章、第三方资料 | 人 |
+| `raw` | `wiki/raw/notes/` 或其他目录 | 放不进上面任何一类的 | 人 / Claude |
+| `openspec-spec` | `openspec/specs/<能力>/spec.md` | 系统**当前**行为的规范 | OpenSpec |
+| `openspec-archive` | `openspec/changes/archive/<日期>-<名称>/` | 已完成的变更 | OpenSpec |
+| `openspec-change` | `openspec/changes/<名称>/` | 进行中的变更，**尚未成为事实** | OpenSpec |
+| 兼容旧位置 | `docs/superpowers/`、`docs/plans/`、`docs/adr/`、`docs/decisions/`、`CHANGELOG.md`、`README.md`、`docs/**` | 迁移前的文档 | — |
+
+文件名统一用 `YYYY-MM-DD-<主题>.md`（ADR 用 `<编号>-<名称>.md`，plan 模式的计划由 Claude Code 自动命名）。需要新的类别时，在 `wiki/raw/` 下建目录、在 `wiki.config.json` 中加一条规则（放在通用 `raw` 规则之前），并在本表和"本项目的补充约定"中登记。
 
 来源范围在 `wiki.config.json` 中配置，先匹配到的规则生效。OpenSpec 的一个变更（proposal、design、tasks、specs 增量）作为**一个来源单元**整体处理；其他来源按文件处理。
 
@@ -92,7 +104,9 @@ wiki/
 | openspec-change / openspec-archive | `sources/change-<变更名>.md`（**不带日期**，归档前后是同一页） |
 | superpowers-spec | `sources/sp-design-<日期>-<主题>.md` |
 | superpowers-plan | `sources/sp-plan-<日期>-<名称>.md` |
+| claude-plan | `sources/plan-<日期>-<主题>.md`（日期取文件修改日期，主题从内容概括） |
 | adr | `sources/adr-<编号或名称>.md` |
+| requirement / design / api / meeting / research / investigation / review / release / reference | `sources/<kind>-<日期>-<主题>.md`，例如 `sources/meeting-2026-11-12-kickoff.md` |
 | 其他 | `sources/doc-<名称>.md`、`sources/raw-<名称>.md` |
 
 ### 页面模板
@@ -199,9 +213,22 @@ wiki/
    - **已删除**：source 页 `status` 改为 `deleted` 并注明，**不删页**；然后 `mark` 该 ID
    - **superpowers 计划**：重点写它实现了哪个能力、关键步骤、遇到的问题和偏差，不要照抄任务清单
    - **README / CHANGELOG**：主要用于更新 `overview.md` 和 capability 页的变更历史
-5. 一次摄入通常会触及多个页面，这是正常的
+5. 按 kind 决定重点提炼什么：
 
-**首次摄入大量存量文档**时，按这个顺序：openspec-spec（先立起能力页）→ 已归档变更（按日期）→ ADR → superpowers 设计和计划（按日期）→ 进行中的变更 → 其他文档。每摄入一类先汇报一次。
+   | kind | 重点更新 |
+   |---|---|
+   | claude-plan | 同 superpowers 计划；计划常常只是草稿，没有对应实现的，在 source 页注明"未见实现" |
+   | requirement | capability 页的"进行中"或新建 `status: proposed` 的能力页；记下验收标准 |
+   | design / api | capability 页的设计要点、接口摘要；取舍写进 `decisions/` |
+   | meeting | 会上做出的决定写进 `decisions/`；待办和遗留问题写进 source 页，涉及的能力页加链接 |
+   | research | 结论和备选方案写进 `decisions/` 或 `concepts/`；保留关键来源链接 |
+   | investigation | 在 capability 页加"已知问题 / 踩过的坑"，写清现象、根因、修复；根因涉及设计缺陷时链接相关决策 |
+   | review | 发现的问题和结论挂到对应能力页；反复出现的问题写进 `concepts/` 作为约定 |
+   | release | capability 页"变更历史"标注上线版本和日期；更新 `overview.md` |
+   | reference | 只提炼和本项目相关的部分，写进 `concepts/` 或相关决策 |
+6. 一次摄入通常会触及多个页面，这是正常的
+
+**首次摄入大量存量文档**时，按这个顺序：openspec-spec（先立起能力页）→ 已归档变更（按日期）→ ADR、requirement、design、api → superpowers 设计和计划、claude-plan（按日期）→ meeting、research、investigation、review、release（按日期）→ 进行中的变更 → 其他文档。每摄入一类先汇报一次。
 
 ### query（提问）
 
@@ -246,17 +273,9 @@ grep "^## \[" wiki/log.md | tail -5
 
 ## 与开发流程配合
 
-**文档放哪里**（写进项目 CLAUDE.md，所有会话都遵守）：
+**文档放哪里**（写进项目 CLAUDE.md，所有会话都遵守）：按上面"原始来源"表中的类别放进 `wiki/raw/<类别>/`；拿不准就放 `wiki/raw/notes/`。OpenSpec 保持在 `openspec/`，不要移动。plan 模式的计划由 `plansDirectory` 设置自动写到 `wiki/raw/claude-plans/`。
 
-| 文档 | 位置 |
-|---|---|
-| superpowers 设计 | `wiki/raw/superpowers/specs/YYYY-MM-DD-<主题>-design.md` |
-| superpowers 计划 | `wiki/raw/superpowers/plans/YYYY-MM-DD-<名称>.md` |
-| ADR | `wiki/raw/adr/<编号>-<名称>.md` |
-| 会议纪要、调研、问题排查等 | `wiki/raw/<类别>/YYYY-MM-DD-<主题>.md` |
-| OpenSpec | 保持在 `openspec/`，不要移动 |
-
-文档写好后不需要做别的：Stop hook 会在这一轮结束时发现它，交给子代理摄入。OpenSpec `/opsx:archive` 之后同样会被自动发现。
+文档写好后就不再修改，有新内容就写一份新文档。不需要做别的：Stop hook 会在这一轮结束时发现它，交给子代理摄入。OpenSpec `/opsx:archive` 之后同样会被自动发现。
 
 回答"为什么这样设计""这个功能经历了什么""之前讨论过什么"时，先查 wiki。
 

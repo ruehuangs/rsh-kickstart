@@ -47,14 +47,28 @@ const HOOK_COMMAND = `node "$CLAUDE_PROJECT_DIR/${PROJECT_SCRIPT}" hook`;
 const today = () => new Date().toISOString().slice(0, 10);
 
 // 先匹配到的规则生效，所以更具体的规则要放在前面（例如 archive 在 changes 之前）。
-// 过程文档统一放在 wiki/raw/ 下；OpenSpec 必须留在 openspec/（CLI 依赖这个目录）；
+// 过程文档统一放在 wiki/raw/<类别>/ 下，类别决定 kind；OpenSpec 必须留在 openspec/（CLI 依赖这个目录）；
 // docs/ 下的旧位置保留，兼容迁移前的文档。
+const RAW_CATEGORIES = [
+  ['superpowers-spec', 'superpowers/specs'],
+  ['superpowers-plan', 'superpowers/plans'],
+  ['claude-plan', 'claude-plans'],
+  ['adr', 'adr'],
+  ['requirement', 'requirements'],
+  ['design', 'design'],
+  ['api', 'api'],
+  ['meeting', 'meetings'],
+  ['research', 'research'],
+  ['investigation', 'investigations'],
+  ['review', 'reviews'],
+  ['release', 'releases'],
+  ['reference', 'references'],
+];
+const CLAUDE_PLANS_DIR = () => `${WIKI}/raw/claude-plans`;
 const defaultConfig = () => ({
   autoIngest: true,
   sources: [
-    { kind: 'superpowers-spec', glob: `${WIKI}/raw/superpowers/specs/**/*.md` },
-    { kind: 'superpowers-plan', glob: `${WIKI}/raw/superpowers/plans/**/*.md` },
-    { kind: 'adr', glob: `${WIKI}/raw/adr/**/*.md` },
+    ...RAW_CATEGORIES.map(([kind, dir]) => ({ kind, glob: `${WIKI}/raw/${dir}/**` })),
     { kind: 'raw', glob: `${WIKI}/raw/**` },
     { kind: 'openspec-spec', glob: 'openspec/specs/*/spec.md' },
     { kind: 'openspec-archive', glob: 'openspec/changes/archive/*/**', group: 'openspec/changes/archive/*' },
@@ -177,11 +191,17 @@ function init() {
     fs.writeFileSync(f, content);
     created.push(`${WIKI}/${rel}`);
   };
-  for (const d of ['sources', 'capabilities', 'decisions', 'concepts', 'analyses', 'raw', 'raw/superpowers/specs', 'raw/superpowers/plans', 'raw/adr']) {
+  for (const d of ['sources', 'capabilities', 'decisions', 'concepts', 'analyses', 'raw', 'raw/notes', ...RAW_CATEGORIES.map(([, dir]) => `raw/${dir}`)]) {
     fs.mkdirSync(path.join(WIKI_ABS, d), { recursive: true });
     if (fs.readdirSync(path.join(WIKI_ABS, d)).length === 0) ensureFile(`${d}/.gitkeep`, '');
   }
   ensureFile('wiki.config.json', JSON.stringify(defaultConfig(), null, 2) + '\n');
+  // 老项目的配置不覆盖，只提示缺了哪些新的默认规则，由用户决定是否补上
+  const missingRules = defaultConfig().sources.filter((d) => !readJson(CONFIG).sources.some((s) => s.glob === d.glob));
+  if (missingRules.length) {
+    skipped.push(`${WIKI}/wiki.config.json 缺少以下默认来源规则（未自动添加，需要时加到 sources 中、通用规则之前）：\n` +
+      missingRules.map((r) => `      ${JSON.stringify(r)}`).join('\n'));
+  }
   ensureFile('.manifest.json', JSON.stringify({ version: 1, units: {} }, null, 2) + '\n');
   ensureFile('SCHEMA.md', fs.readFileSync(path.join(SKILL_DIR, 'references', 'schema.md'), 'utf8'));
   ensureFile('index.md', '# 知识库目录\n\n> 由 LLM 维护。每次摄入后更新。格式见 [SCHEMA.md](SCHEMA.md)。\n\n## 概览\n\n- [项目概览](overview.md) — 项目做什么、能力地图、当前进行中的事\n\n## 能力\n\n## 决策\n\n## 概念\n\n## 分析\n\n## 来源\n');
@@ -230,6 +250,19 @@ function init() {
   if (added.length) created.push(`.claude/settings.json（放行 ${added.join('、')}）`);
   if (blocked.length) skipped.push(`.claude/settings.json（${blocked.join('、')} 已在 deny/ask 中，未放行，自动摄入可能需要人工确认）`);
   if (!hasHook || added.length) writeJson(settingsFile, settings);
+
+  // Claude Code plan 模式的计划文件默认写在 ~/.claude/plans，改到 wiki/raw/claude-plans/
+  const plansDir = CLAUDE_PLANS_DIR();
+  const latest = readJson(settingsFile, {});
+  if (!latest.plansDirectory) {
+    latest.plansDirectory = plansDir;
+    writeJson(settingsFile, latest);
+    created.push(`.claude/settings.json（plansDirectory: ${plansDir}）`);
+  } else if (latest.plansDirectory.replace(/^\.\//, '').replace(/\/+$/, '') === plansDir) {
+    skipped.push('.claude/settings.json（plansDirectory 已指向 wiki）');
+  } else {
+    skipped.push(`.claude/settings.json（plansDirectory 已设为 ${latest.plansDirectory}，未改动；plan 模式的计划不会自动进入 wiki）`);
+  }
 
   const gitignore = path.join(ROOT, '.gitignore');
   const ignoreLine = `${WIKI}/.hook-state.json`;

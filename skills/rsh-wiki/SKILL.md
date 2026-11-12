@@ -29,11 +29,14 @@ argument-hint: "[init | ingest | query <问题> | lint]，留空则自动判断"
    ```
 
    它会建立以下内容，已存在的不会覆盖：
-   - `wiki/` 骨架：`SCHEMA.md`、`index.md`、`log.md`、`overview.md`、各类页面目录、`raw/superpowers/{specs,plans}`、`raw/adr`、`wiki.config.json`、`.manifest.json`
+   - `wiki/` 骨架：`SCHEMA.md`、`index.md`、`log.md`、`overview.md`、各类页面目录、`raw/` 下的各个类别目录、`wiki.config.json`、`.manifest.json`
    - `.claude/hooks/rsh-wiki.mjs`：脚本副本，hook 和子代理都用它，队友不装本 skill 也能用
    - `.claude/agents/wiki-ingester.md`：负责摄入的子代理
    - `.claude/settings.json`：追加 Stop hook，并放行子代理要做的事（`Edit(/wiki/**)`、`Bash(node .claude/hooks/rsh-wiki.mjs *)`、`Agent(wiki-ingester)`），与已有配置合并。已在 deny / ask 里的规则不会覆盖，脚本会提示
+   - `.claude/settings.json`：`plansDirectory` 设为 `wiki/raw/claude-plans`，让 plan 模式的计划进入 wiki。已经设成别的目录时不改动，脚本会提示，转告用户
    - `.gitignore`：追加 `wiki/.hook-state.json`
+
+   老项目重新 init 时，如果 `wiki.config.json` 缺少新版的默认来源规则，脚本会列出来但不自动添加。把列表给用户看，同意后加进 `sources`，放在通用 `raw` 规则之前
 
 3. 在项目根的 `CLAUDE.md` 末尾追加下面这一节（文件不存在就创建；已有这一节就只补缺少的内容）：
 
@@ -42,15 +45,28 @@ argument-hint: "[init | ingest | query <问题> | lint]，留空则自动判断"
 
    `wiki/` 是由 LLM 维护的项目知识库，规则见 `wiki/SCHEMA.md`。
 
-   **开发过程中产出的文档一律放到 `wiki/raw/` 下**，这条规则优先于各工具的默认位置：
+   **开发过程中产出的文档一律放到 `wiki/raw/<类别>/` 下**，这条规则优先于各工具的默认位置。文件名用 `YYYY-MM-DD-<主题>.md`：
 
    | 文档 | 位置 |
    |---|---|
-   | superpowers 设计（brainstorming） | `wiki/raw/superpowers/specs/YYYY-MM-DD-<主题>-design.md` |
-   | superpowers 计划（writing-plans） | `wiki/raw/superpowers/plans/YYYY-MM-DD-<名称>.md` |
+   | superpowers 设计（brainstorming） | `wiki/raw/superpowers/specs/` |
+   | superpowers 计划（writing-plans） | `wiki/raw/superpowers/plans/` |
+   | plan 模式的计划 | `wiki/raw/claude-plans/`（由 `plansDirectory` 设置自动写入） |
    | ADR | `wiki/raw/adr/<编号>-<名称>.md` |
-   | 会议纪要、调研、问题排查等其他过程文档 | `wiki/raw/<类别>/YYYY-MM-DD-<主题>.md` |
+   | 需求、PRD、用户故事 | `wiki/raw/requirements/` |
+   | 技术方案、架构说明、数据模型 | `wiki/raw/design/` |
+   | 接口文档、协议 | `wiki/raw/api/` |
+   | 会议纪要、讨论记录 | `wiki/raw/meetings/` |
+   | 调研、技术选型、exa / searchcode / context7 查到的结论 | `wiki/raw/research/` |
+   | 问题排查、事故复盘、性能分析 | `wiki/raw/investigations/` |
+   | 代码审查、验收、测试报告、agent-browser 验证记录 | `wiki/raw/reviews/` |
+   | 发布说明、上线记录 | `wiki/raw/releases/` |
+   | 外部文章、第三方资料 | `wiki/raw/references/` |
+   | 放不进以上类别的 | `wiki/raw/notes/` |
    | OpenSpec | 保持在 `openspec/`，不要移动（CLI 依赖这个目录） |
+
+   - 用户让你"写一份调研 / 复盘 / 方案 / 纪要……"时，按上表放；用户指定了别的位置则以用户为准
+   - 做完一次有结论的调研、排查或验证，即使用户没要求，也简短地写一份到对应目录，结论才不会只留在聊天记录里
 
    - `wiki/raw/` 里的文档写好后就不再修改；有新内容就写一份新文档
    - 摄入是自动的：每轮结束时 Stop hook 会检查新文档，提示时在后台启动 `wiki-ingester` 子代理处理。不要自己摄入，也不要等它完成
