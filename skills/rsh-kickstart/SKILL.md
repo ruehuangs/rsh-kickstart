@@ -1,6 +1,6 @@
 ---
 name: rsh-kickstart
-description: 给当前项目建立以 OpenSpec 为主的开发流程，并引入配套工具：MCP（exa 联网搜索、context7 文档、searchcode 代码搜索）、caveman、CodeGraph、agent-browser。同时应用默认配置，把开发流程和使用方法写进 CLAUDE.md，全部为项目级配置并随仓库共享。当用户新建项目或刚接手/clone 一个项目，说"初始化项目""给项目装上我常用的工具/skills/MCP""配置 Claude Code 环境""kickstart""rsh-kickstart"时使用。
+description: 给当前项目建立以 OpenSpec 为主的开发流程，并引入配套工具：MCP（exa 联网搜索、context7 文档、searchcode 代码搜索）、caveman、CodeGraph、agent-browser、wiki 项目知识库（过程文档统一进 wiki/raw/，由子代理自动摄入）。同时应用默认配置，把开发流程和使用方法写进 CLAUDE.md，全部为项目级配置并随仓库共享。当用户新建项目或刚接手/clone 一个项目，说"初始化项目""给项目装上我常用的工具/skills/MCP""配置 Claude Code 环境""kickstart""rsh-kickstart"时使用。
 argument-hint: "[模块名...] 例如：exa codegraph；留空则走完整流程"
 ---
 

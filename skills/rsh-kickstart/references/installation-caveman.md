@@ -62,7 +62,7 @@ claude plugin install caveman@caveman --scope project
 ### caveman（压缩回复）
 - 本项目默认开启 caveman 模式（见 `.caveman.json`）：回复要简短，去掉客套和铺垫，技术细节、代码、命令、报错原文保持完整
 - 用户说 "stop caveman" 或 "normal mode" 时恢复正常回复；说 `/caveman` 或 "caveman mode" 时重新开启
-- **OpenSpec 的产物（proposal、specs、design、tasks）一律用正常、完整的语言书写，不压缩**：它们是团队共享的规范，要经得起别人反复阅读
+- **OpenSpec 的产物（proposal、specs、design、tasks）、`wiki/` 下的页面和 `wiki/raw/` 里的文档，一律用正常、完整的语言书写，不压缩**：它们是团队共享的规范和知识，要经得起别人反复阅读
 - 写代码注释、commit message、PR 描述、给他人看的文档时，也用正常语言
 ```
 

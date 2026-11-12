@@ -65,10 +65,11 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   本项目以 OpenSpec 为开发主流程，openspec/specs/ 是系统行为的唯一依据。
   产物要写得完整清晰，不使用 caveman 等压缩写法。
-  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）。
+  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）、wiki（项目知识库，入口 wiki/index.md）。
 
 rules:
   proposal:
+    - 先读 wiki/index.md，找到相关的能力页和决策页；在提案中说明与已有决策的关系，不重复提出已被否决的方案
     - 写明本次变更不做什么（范围之外）
     - 用 CodeGraph 查清受影响的模块和调用方，列在影响部分
   specs:
@@ -76,6 +77,7 @@ rules:
   design:
     - 涉及第三方库或框架时，先用 context7 核对项目所用版本的 API
     - 有多个可选方案时，列出取舍和选择理由；需要参考业界做法时，用 exa 或 searchcode 查
+    - 设计依据的调研、需求、会议结论在 wiki/raw/ 中有原文时，附上链接
   tasks:
     - 每个任务足够小，并写明验证方式（测试命令或检查步骤）
     - 涉及界面的任务，验证步骤要包含用 agent-browser 打开页面截图、检查控制台报错
@@ -86,12 +88,14 @@ operations:
       - 修改函数或接口前，先用 CodeGraph 查调用方，确保改动覆盖全部调用方
       - 每完成一个任务，运行它的验证，并在 tasks.md 中勾选
       - 发现提案或设计不成立时，先停下来用 /opsx:update 更新产物，不要偏离规范硬写
+      - 实现中做的问题排查、调研，把结论写进 wiki/raw/investigations/ 或 wiki/raw/research/
   archive:
     guidance:
       - 归档前先运行 /opsx:verify，确认实现与规范、任务一致
+      - 归档后不需要手动更新 wiki，Stop hook 会把这次归档交给 wiki-ingester 子代理摄入
 ```
 
-**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
+**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行；没装 wiki，就删掉所有提到 wiki 的行。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
 
 ### 2. 放行规则
 
@@ -158,6 +162,9 @@ openspec 的 skill 会频繁调用 `openspec list`、`openspec status`、`opensp
 - 刚接手项目、不熟悉这套流程时，可以用 `/opsx:onboard` 带着走一遍
 - 提案、规范等产物用中文书写，要完整清晰
 ```
+
+
+**装了 wiki 时**，往上面"标准流程"里补两句：第 1 步前加"先读 `wiki/index.md`，了解相关能力的历史和已有决策"；第 6 步后加"归档后由 Stop hook 自动交给 `wiki-ingester` 子代理摄入 wiki，不需要手动处理"。没装 wiki 时不加。
 
 ## 卸载
 

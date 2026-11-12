@@ -78,7 +78,8 @@ rsh-kickstart/
 │       ├── installation-caveman.md        ← 压缩回复，省 token
 │       ├── installation-openspec.md       ← 核心：OpenSpec 开发主流程
 │       ├── installation-codegraph.md      ← 代码知识图谱
-│       └── installation-agent-browser.md  ← 浏览器自动化
+│       ├── installation-agent-browser.md  ← 浏览器自动化
+│       └── installation-wiki.md           ← 项目知识库（调用 rsh-wiki 初始化）
 └── skills/rsh-wiki/                       ← 开发文档知识库
     ├── SKILL.md                           ← /rsh-wiki 入口
     ├── references/schema.md               ← 知识库规则模板，初始化时复制到项目的 wiki/SCHEMA.md
@@ -99,6 +100,7 @@ rsh-kickstart/
 | **[OpenSpec](skills/rsh-kickstart/references/installation-openspec.md)（核心，始终安装）** | 开发主流程：先写提案和规范，确认后实现，验证后归档 | `openspec/`、`.claude/skills/openspec-*`、`.claude/commands/opsx/` | `openspec` ≥ 1.15 |
 | [CodeGraph](skills/rsh-kickstart/references/installation-codegraph.md) | 预索引的代码知识图谱 | `.mcp.json`、`.claude/settings.json`、`.claude/CLAUDE.md` | `codegraph` |
 | [agent-browser](skills/rsh-kickstart/references/installation-agent-browser.md) | 通过 CDP 控制浏览器 | `.claude/skills/agent-browser`、`skills-lock.json`、`agent-browser.json` | `agent-browser` |
+| [wiki](skills/rsh-kickstart/references/installation-wiki.md) | 项目知识库：过程文档统一进 `wiki/raw/`，子代理自动摄入（即 [rsh-wiki](#rsh-wiki开发文档知识库)） | `wiki/`、`.claude/agents/wiki-ingester.md`、`.claude/hooks/rsh-wiki.mjs`、`.claude/settings.json` | Node.js |
 
 ### 默认配置
 
@@ -109,11 +111,12 @@ rsh-kickstart/
 | caveman | 每个会话自动开启标准压缩（`defaultMode: caveman`） | `.caveman.json` |
 | OpenSpec | 开启全部 12 个工作流（含 `verify`）；产物用中文书写；在规则里把其他工具挂到各个阶段（提案要列影响范围、任务要写验证方式、归档前要先 verify 等） | `openspec/config.yaml`、本机 OpenSpec 全局配置 |
 | agent-browser | 无头运行；截图存到 `.agent-browser/screenshots/`（已加入 `.gitignore`） | `agent-browser.json` |
+| wiki | 自动摄入开启；Stop hook 发现新文档时交给后台子代理；plan 模式的计划写到 `wiki/raw/claude-plans/`；放行子代理需要的 `Edit(/wiki/**)` 等规则 | `wiki/wiki.config.json`、`.claude/settings.json` |
 | 全部 | 预先放行：`mcp__exa__*`、`mcp__context7__*`、`mcp__searchcode__*`、`mcp__codegraph__*`、`Bash(openspec *)`、`Bash(codegraph *)`、`Bash(agent-browser *)` | `.claude/settings.json` |
 
 ### 使用方法
 
-项目根目录的 `CLAUDE.md` 会写入两段：
+项目根目录的 `CLAUDE.md` 会写入以下几段：
 
 1. **`## 开发流程：以 OpenSpec 为主`**，放在最前面：规定哪些改动必须走 OpenSpec、哪些可以直接改，以及完整的流程：
 
@@ -122,7 +125,8 @@ rsh-kickstart/
    （需求不清时）     （生成全部产物）   （确认前不写代码） （按 tasks 实现）  （核对规范）     （合并进规范）
    ```
 
-2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
+2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、wiki（项目历史和决策），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
+3. **`## 项目知识库与文档存放`**（装了 wiki 时）：开发中产出的文档按类别放进 `wiki/raw/<类别>/` 的完整对照表
 
 具体内容见各模块文档里的"开发流程""使用方法"两节，可以按你的习惯修改。
 
@@ -151,6 +155,8 @@ openspec config set profile custom          # 开启全部 12 个工作流，否
 openspec config set workflows '["propose","explore","new","continue","ff","apply","verify","update","sync","archive","bulk-archive","onboard"]'
 npm install -g agent-browser && agent-browser install   # 用了 agent-browser 时
 ```
+
+用了 wiki 时，自动摄入只需要 Node.js：脚本副本、子代理和 hook 都在项目的 `.claude/` 里，不需要另外安装 rsh-wiki。
 
 首次启动 Claude Code 时，会询问是否信任 `.mcp.json` 里的服务器，选择信任即可。
 
