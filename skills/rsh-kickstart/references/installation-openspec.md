@@ -65,11 +65,11 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   本项目以 OpenSpec 为开发主流程，openspec/specs/ 是系统行为的唯一依据。
   产物要写得完整清晰，不使用 caveman 等压缩写法。
-  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）、wiki（项目知识库，入口 wiki/index.md）。
+  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）、Matt Pocock skills（grill-with-docs、tdd、code-review、diagnosing-bugs；项目术语在 GLOSSARY.md，长期决策在 docs/adr/）。
 
 rules:
   proposal:
-    - 先读 wiki/index.md，找到相关的能力页和决策页；在提案中说明与已有决策的关系，不重复提出已被否决的方案
+    - 先读 GLOSSARY.md 和 docs/adr/ 中相关的 ADR；术语与 GLOSSARY.md 一致，与已有 ADR 冲突时明确指出并说明理由
     - 写明本次变更不做什么（范围之外）
     - 用 CodeGraph 查清受影响的模块和调用方，列在影响部分
   specs:
@@ -77,8 +77,9 @@ rules:
   design:
     - 涉及第三方库或框架时，先用 context7 核对项目所用版本的 API
     - 有多个可选方案时，列出取舍和选择理由；需要参考业界做法时，用 exa 或 searchcode 查
-    - 设计依据的调研、需求、会议结论在 wiki/raw/ 中有原文时，附上链接
+    - 跨变更、长期有效的决策（选型、架构约束）另外写成 docs/adr/ 里的 ADR，design 中引用它
   tasks:
+    - 按功能纵向切片拆任务：每个任务包含从数据到界面的一整条路径，能单独交付和验证；不要按层横向拆
     - 每个任务足够小，并写明验证方式（测试命令或检查步骤）
     - 涉及界面的任务，验证步骤要包含用 agent-browser 打开页面截图、检查控制台报错
 
@@ -86,16 +87,17 @@ operations:
   apply:
     guidance:
       - 修改函数或接口前，先用 CodeGraph 查调用方，确保改动覆盖全部调用方
+      - 每个任务用 tdd：先确认要测试的公开接口，再先写会失败的测试、写最少的代码让它通过
+      - 遇到难查的 bug 或性能问题，用 diagnosing-bugs 按步骤排查，不要反复试错
       - 每完成一个任务，运行它的验证，并在 tasks.md 中勾选
       - 发现提案或设计不成立时，先停下来用 /opsx:update 更新产物，不要偏离规范硬写
-      - 实现中做的问题排查、调研，把结论写进 wiki/raw/investigations/ 或 wiki/raw/research/
   archive:
     guidance:
+      - 归档前先用 mattpocock-skills:code-review 分编码规范、规格两个方面审查（规格指向本变更目录），处理完问题再运行 /opsx:verify
       - 归档前先运行 /opsx:verify，确认实现与规范、任务一致
-      - 归档后不需要手动更新 wiki，Stop hook 会把这次归档交给 wiki-ingester 子代理摄入
 ```
 
-**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行；没装 wiki，就删掉所有提到 wiki 的行。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
+**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行；没装 mattpocock，就删掉提到 GLOSSARY.md、docs/adr/、tdd、diagnosing-bugs、code-review 的行，以及"按功能纵向切片"这一行（纵向切片是 Matt Pocock 的拆法，不装也可以保留，由用户决定）。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
 
 ### 2. 放行规则
 
@@ -142,12 +144,17 @@ openspec 的 skill 会频繁调用 `openspec list`、`openspec status`、`opensp
 - 破坏性变更、架构调整、跨多个模块的改动
 - 拿不准时，走 OpenSpec
 
-### 可以直接改的
-- 修 bug（恢复规范里已经写明的行为）
-- 错别字、格式、注释
-- 不改变行为的依赖升级，为已有行为补测试
+### 小改动：直接改，不走流程
+同时满足下面三条的，算小改动：
+- 不改变规范里写明的行为：不改接口、数据结构、交互逻辑、配置项
+- 改动集中在一两处，不跨模块
+- 一句话就能说清楚改什么
 
-直接改完后，如果发现规范里没有写到这个行为，提议发起一个变更，把它补进规范。
+例如：修 bug（恢复规范里已经写明的行为）、样式微调、文案和错别字、格式和注释、不改变行为的依赖升级、为已有行为补测试。
+
+小改动**不触发任何流程**：不建 OpenSpec 变更，也不需要追问需求、先写测试、两方面审查这类步骤。直接改，改完运行相关的检查（类型检查、已有测试、打开页面看一眼）即可。
+
+直接改完后，如果发现规范里没有写到这个行为，提议发起一个变更，把它补进规范。改着改着发现不满足上面三条时，停下来，改走标准流程。
 
 ### 标准流程
 1. **探索**（需求不清时）：`/opsx:explore`，只讨论和调研，不写代码
@@ -164,7 +171,7 @@ openspec 的 skill 会频繁调用 `openspec list`、`openspec status`、`opensp
 ```
 
 
-**装了 wiki 时**，往上面"标准流程"里补两句：第 1 步前加"先读 `wiki/index.md`，了解相关能力的历史和已有决策"；第 6 步后加"归档后由 Stop hook 自动交给 `wiki-ingester` 子代理摄入 wiki，不需要手动处理"。没装 wiki 时不加。
+**装了 mattpocock 时**，往上面"标准流程"里补三句：第 1 步改为"**探索**（需求不清时）：需求一句话说不清时，先用 `grill-with-docs` 追问到每个分支都有结论；需求大到一个会话装不下时，用 `wayfinder` 逐个解决决策问题；只想自由讨论和调研时，用 `/opsx:explore`。这一步都不写代码"；第 4 步后加"每个任务用 `tdd` 先写测试再实现"；第 5 步前加"先用 `mattpocock-skills:code-review` 分编码规范、规格两个方面审查，问题处理完再 verify"；"小改动"一节末尾加"小改动不调用 `grill-with-docs`、`tdd`、`code-review`；只有 bug 难查、原因不明时，才用 `diagnosing-bugs` 排查"。没装 mattpocock 时不加。
 
 ## 卸载
 

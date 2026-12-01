@@ -15,7 +15,6 @@
 - [接手已有项目](#接手已有项目)
 - [队友 clone 后要做什么](#队友-clone-后要做什么)
 - [如何让它为你所用](#如何让它为你所用)
-- [rsh-wiki：开发文档知识库](#rsh-wiki开发文档知识库)
 
 ---
 
@@ -40,7 +39,7 @@
 
 **方式一：斜杠命令**（推荐）
 
-先把 skill 装到全局，让任何项目里都能用 `/rsh-kickstart`（同时会装上 [`/rsh-wiki`](#rsh-wiki开发文档知识库)）：
+先把 skill 装到全局，让任何项目里都能用 `/rsh-kickstart`：
 
 ```bash
 npx skills add ruehuangs/rsh-kickstart -g -a claude-code -y
@@ -70,21 +69,16 @@ npx skills add ruehuangs/rsh-kickstart -g -a claude-code -y
 ```
 rsh-kickstart/
 ├── README.md
-├── skills/rsh-kickstart/                  ← npx skills add 安装的就是 skills/ 下的各个目录
-│   ├── SKILL.md                           ← /rsh-kickstart 入口，本身不会被装进项目
-│   └── references/
-│       ├── installation.md                ← 主流程：盘点 → 选模块 → 安装 → CLAUDE.md → 汇报
-│       ├── installation-mcp.md            ← exa / context7 / searchcode
-│       ├── installation-caveman.md        ← 压缩回复，省 token
-│       ├── installation-openspec.md       ← 核心：OpenSpec 开发主流程
-│       ├── installation-codegraph.md      ← 代码知识图谱
-│       ├── installation-agent-browser.md  ← 浏览器自动化
-│       └── installation-wiki.md           ← 项目知识库（调用 rsh-wiki 初始化）
-└── skills/rsh-wiki/                       ← 开发文档知识库
-    ├── SKILL.md                           ← /rsh-wiki 入口
-    ├── references/schema.md               ← 知识库规则模板，初始化时复制到项目的 wiki/SCHEMA.md
-    ├── references/wiki-ingester.md        ← 摄入子代理模板，初始化时复制到项目的 .claude/agents/
-    └── scripts/wiki.mjs                   ← 辅助脚本：init / scan / mark / lint / hook
+└── skills/rsh-kickstart/                  ← npx skills add 安装的就是 skills/ 下的各个目录
+    ├── SKILL.md                           ← /rsh-kickstart 入口，本身不会被装进项目
+    └── references/
+        ├── installation.md                ← 主流程：盘点 → 选模块 → 安装 → CLAUDE.md → 汇报
+        ├── installation-mcp.md            ← exa / context7 / searchcode
+        ├── installation-caveman.md        ← 压缩回复，省 token
+        ├── installation-openspec.md       ← 核心：OpenSpec 开发主流程
+        ├── installation-codegraph.md      ← 代码知识图谱
+        ├── installation-agent-browser.md  ← 浏览器自动化
+        └── installation-mattpocock.md     ← Matt Pocock skills：补 OpenSpec 的环节
 ```
 
 ---
@@ -100,7 +94,7 @@ rsh-kickstart/
 | **[OpenSpec](skills/rsh-kickstart/references/installation-openspec.md)（核心，始终安装）** | 开发主流程：先写提案和规范，确认后实现，验证后归档 | `openspec/`、`.claude/skills/openspec-*`、`.claude/commands/opsx/` | `openspec` ≥ 1.15 |
 | [CodeGraph](skills/rsh-kickstart/references/installation-codegraph.md) | 预索引的代码知识图谱 | `.mcp.json`、`.claude/settings.json`、`.claude/CLAUDE.md` | `codegraph` |
 | [agent-browser](skills/rsh-kickstart/references/installation-agent-browser.md) | 通过 CDP 控制浏览器 | `.claude/skills/agent-browser`、`skills-lock.json`、`agent-browser.json` | `agent-browser` |
-| [wiki](skills/rsh-kickstart/references/installation-wiki.md) | 项目知识库：过程文档统一进 `wiki/raw/`，子代理自动摄入（即 [rsh-wiki](#rsh-wiki开发文档知识库)） | `wiki/`、`.claude/agents/wiki-ingester.md`、`.claude/hooks/rsh-wiki.mjs`、`.claude/settings.json` | Node.js |
+| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补 OpenSpec 的环节：提案前追问需求（grill）、TDD、分编码规范和规格两个方面审查代码、排查难查的 bug；术语和长期决策沉淀在 `GLOSSARY.md`、`docs/adr/` | `.claude/settings.json`（插件）、`docs/agents/` | — |
 
 ### 默认配置
 
@@ -111,7 +105,7 @@ rsh-kickstart/
 | caveman | 每个会话自动开启标准压缩（`defaultMode: caveman`） | `.caveman.json` |
 | OpenSpec | 开启全部 12 个工作流（含 `verify`）；产物用中文书写；在规则里把其他工具挂到各个阶段（提案要列影响范围、任务要写验证方式、归档前要先 verify 等） | `openspec/config.yaml`、本机 OpenSpec 全局配置 |
 | agent-browser | 无头运行；截图存到 `.agent-browser/screenshots/`（已加入 `.gitignore`） | `agent-browser.json` |
-| wiki | 自动摄入开启；Stop hook 发现新文档时交给后台子代理；plan 模式的计划写到 `wiki/raw/claude-plans/`；放行子代理需要的 `Edit(/wiki/**)` 等规则 | `wiki/wiki.config.json`、`.claude/settings.json` |
+| Matt Pocock skills | 不运行它自带的 setup，直接写好"以 OpenSpec 为准"的配置：规格和工单就是 `openspec/changes/` 和 `tasks.md`，不用 GitHub Issues；单上下文术语表（`GLOSSARY.md` + `docs/adr/`） | `docs/agents/issue-tracker.md`、`docs/agents/domain.md` |
 | 全部 | 预先放行：`mcp__exa__*`、`mcp__context7__*`、`mcp__searchcode__*`、`mcp__codegraph__*`、`Bash(openspec *)`、`Bash(codegraph *)`、`Bash(agent-browser *)` | `.claude/settings.json` |
 
 ### 使用方法
@@ -125,8 +119,17 @@ rsh-kickstart/
    （需求不清时）     （生成全部产物）   （确认前不写代码） （按 tasks 实现）  （核对规范）     （合并进规范）
    ```
 
-2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、wiki（项目历史和决策），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
-3. **`## 项目知识库与文档存放`**（装了 wiki 时）：开发中产出的文档按类别放进 `wiki/raw/<类别>/` 的完整对照表
+2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时）、diagnosing-bugs（难查的 bug）、Matt 的 code-review（verify 前审查），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
+3. **`## Agent skills`**（装了 Matt Pocock skills 时）：告诉 Matt 的 skills 规格在 OpenSpec 里、术语和 ADR 在哪里
+
+装了 Matt Pocock skills 时，主流程变成：
+
+   ```
+   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply   →  code-review  →  /opsx:verify  →  /opsx:archive
+   （需求说不清时）     （tasks 纵向切片）              （每个任务 tdd）  （规范 + 规格）
+   ```
+
+**小改动不走流程**：不改变规范里写明的行为、改动集中在一两处、一句话说得清（如修 bug、样式微调、文案），直接改，不建 OpenSpec 变更，也不调用 grill、tdd、code-review。完整流程图见 [SKILL.md](skills/rsh-kickstart/SKILL.md#装好后的开发流程)。
 
 具体内容见各模块文档里的"开发流程""使用方法"两节，可以按你的习惯修改。
 
@@ -156,7 +159,7 @@ openspec config set workflows '["propose","explore","new","continue","ff","apply
 npm install -g agent-browser && agent-browser install   # 用了 agent-browser 时
 ```
 
-用了 wiki 时，自动摄入只需要 Node.js：脚本副本、子代理和 hook 都在项目的 `.claude/` 里，不需要另外安装 rsh-wiki。
+用了 caveman、Matt Pocock skills 时，打开项目后 Claude Code 会提示安装项目启用的插件，同意即可。
 
 首次启动 Claude Code 时，会询问是否信任 `.mcp.json` 里的服务器，选择信任即可。
 
@@ -168,51 +171,3 @@ npm install -g agent-browser && agent-browser install   # 用了 agent-browser �
 2. **删掉用不到的模块**：删除对应文档，同时删掉两张表里的那一行
 
 它是起点，不是框架。
-
----
-
-## rsh-wiki：开发文档知识库
-
-开发过程中会产出大量文档：OpenSpec 的规范和变更、superpowers 的设计和计划、ADR、会议纪要、调研资料……它们散落在各处，彼此没有关联。时间一长，"这个功能为什么这样设计""经历过哪几次修改"就很难说清了。
-
-`rsh-wiki` 按 Karpathy 的 [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) 模式，把这些文档统一管理起来：
-
-| 层 | 位置 | 谁来维护 |
-|---|---|---|
-| 原始来源 | **过程文档按类别放在 `wiki/raw/<类别>/`**（见下表）；OpenSpec 留在 `openspec/`（CLI 依赖这个目录） | 人和各个工具；写好后不再修改 |
-| 知识库 | `wiki/`：能力页、决策页、概念页、来源摘要、`index.md` 目录、`log.md` 日志 | `wiki-ingester` 子代理 |
-| 规则 | `wiki/SCHEMA.md` | 人和 LLM 一起演进 |
-
-**`wiki/raw/` 的类别**（目录决定摄入时按哪一类处理）：
-
-| 目录 | 放什么 |
-|---|---|
-| `superpowers/specs/`、`superpowers/plans/` | superpowers 的设计和计划 |
-| `claude-plans/` | Claude Code plan 模式的计划（init 会设置 `plansDirectory` 自动写到这里） |
-| `adr/` | 架构决策记录 |
-| `requirements/` | 需求、PRD、用户故事 |
-| `design/`、`api/` | 技术方案、架构说明；接口文档、协议 |
-| `meetings/` | 会议纪要、讨论记录 |
-| `research/` | 调研、技术选型、exa / searchcode / context7 查到的结论 |
-| `investigations/` | 问题排查、事故复盘、性能分析 |
-| `reviews/` | 代码审查、验收、测试报告、agent-browser 验证记录 |
-| `releases/` | 发布说明、上线记录 |
-| `references/` | 外部文章、第三方资料 |
-| `notes/` | 放不进以上类别的 |
-
-每一类摄入时提炼的重点不同：比如会议纪要里的决定会写进决策页，问题排查会写进对应能力页的"已知问题"，发布说明会给变更历史标上版本号。
-
-**自动摄入**：每轮回答结束时，Stop hook 检查有没有新的或改过的文档；有的话，提示 Claude 在后台启动 `wiki-ingester` 子代理去整理，不打断当前工作。同一批文档只提示一次。
-
-```
-/rsh-wiki init          # 建立 wiki/、子代理、hook，并把"文档放哪里"写进 CLAUDE.md
-/rsh-wiki ingest        # 手动触发摄入（平时不需要，hook 会自动触发）
-/rsh-wiki query 登录功能经历了哪些变更？
-/rsh-wiki lint          # 体检：坏链接、孤立页、矛盾、过时内容
-```
-
-- **文档位置靠 CLAUDE.md 约定**：superpowers 允许用户偏好覆盖它的默认目录，所以设计和计划会直接写进 `wiki/raw/superpowers/`
-- **增量摄入**：脚本给每个来源记录指纹，只处理新增和变更的文档；OpenSpec 变更归档时会被识别为"归档"，而不是"删一个、新增一个"
-- **以规范为准**：来源之间说法不一致时，按 `openspec/specs` > 已归档变更 > ADR > superpowers 设计和计划 > 进行中的变更 > 其他 判断，并在页面上标出矛盾
-- **随仓库共享**：脚本副本、子代理、hook 都写在项目的 `.claude/` 里，队友不装这个 skill 也能自动摄入（需要 Node.js）
-- 页面使用标准相对链接，在 GitHub 上能直接浏览，也可以把 `wiki/` 当作 Obsidian vault 打开看图谱
