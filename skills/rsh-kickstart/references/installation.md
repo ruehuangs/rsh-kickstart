@@ -60,7 +60,7 @@ npx -y skills@latest add <来源> --agent claude-code --skill <缺失1> --skill 
 | **openspec** | **核心：开发主流程，始终安装** | [installation-openspec.md](installation-openspec.md) |
 | codegraph | 代码知识图谱 | [installation-codegraph.md](installation-codegraph.md) |
 | agent-browser | skill：浏览器自动化 | [installation-agent-browser.md](installation-agent-browser.md) |
-| mattpocock | 插件：补 OpenSpec 的环节（提案前追问需求、TDD、分两个方面审查代码、排查难查的 bug） | [installation-mattpocock.md](installation-mattpocock.md) |
+| mattpocock | 插件：补 OpenSpec 的环节（提案前追问需求、TDD、分两个方面审查代码、排查难查的 bug、开发后复盘） | [installation-mattpocock.md](installation-mattpocock.md) |
 
 **openspec 是核心模块，始终安装**，不出现在选项里。本项目以 OpenSpec 为开发主流程，其他工具都挂在它的各个阶段上。只有用户明确说"不要 OpenSpec"时才跳过，并提醒用户：这样 CLAUDE.md 里就没有开发主流程了。
 
@@ -111,6 +111,7 @@ node -e "const fs=require('fs'),f='.claude/settings.json';fs.mkdirSync('.claude'
 | 需求一句话说不清、方案要拍板 | **grill-with-docs**（Matt Pocock skills），问清后再 `/opsx:propose` | 带着模糊的需求直接写提案或代码 |
 | 难查的 bug、性能退化 | **diagnosing-bugs**（Matt Pocock skills） | 凭猜测改代码、反复试错 |
 | 提交 verify 前审查代码 | **mattpocock-skills:code-review**（分编码规范、规格两个方面） | 只跑 `/opsx:verify`，或用内置的 `/code-review` 代替 |
+| 归档后或修完难查的 bug 后，过程不顺（返工、审查查出问题、同类错误反复出现） | **retro**（Matt Pocock skills），在同一会话里、`/clear` 之前提醒用户输入 `/mattpocock-skills:retro` | 改完就结束，下次再犯同样的错 |
 | 项目术语、跨变更长期有效的设计决策 | **`GLOSSARY.md`、`docs/adr/`**（Matt Pocock skills 维护） | 凭印象回答、翻 git log 猜测 |
 
 <其余各模块文档"使用方法（写进 CLAUDE.md）"一节中的内容，每个模块一个 ### 小节>

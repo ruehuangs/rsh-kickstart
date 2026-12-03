@@ -2,7 +2,7 @@
 
 > [mattpocock/skills](https://github.com/mattpocock/skills)：Matt Pocock 日常用的一套工程 skills。它**补流程，但不接管流程**：每个 skill 只做一件事，什么时候用、用哪几个由人决定。
 >
-> 在 OpenSpec 主流程里，它负责**补环节**：OpenSpec 管规格和变更记录放在哪、长什么样；Matt 的 skills 补上 OpenSpec 做得不够细的几步——提案前把需求问清楚（grill）、实现时先写测试（TDD）、验证前分两个方面审查代码（code-review）、难查的 bug 按固定步骤排查（diagnosing-bugs）。项目术语和长期有效的设计决策沉淀在 `GLOSSARY.md` 和 `docs/adr/`。
+> 在 OpenSpec 主流程里，它负责**补环节**：OpenSpec 管规格和变更记录放在哪、长什么样；Matt 的 skills 补上 OpenSpec 做得不够细的几步——提案前把需求问清楚（grill）、实现时先写测试（TDD）、验证前分两个方面审查代码（code-review）、难查的 bug 按固定步骤排查（diagnosing-bugs）、开发完复盘并改进开发环境（retro）。项目术语和长期有效的设计决策沉淀在 `GLOSSARY.md` 和 `docs/adr/`。
 
 ## 为什么装插件，而不是用 `npx skills` 装
 
@@ -110,7 +110,7 @@ skill 靠这一节找到上面两个文件。按[主流程 Step 5](installation.
 
 - `.claude/settings.json`：`enabledPlugins["mattpocock-skills@claude-plugins-official"]: true`
 - `docs/agents/issue-tracker.md`、`docs/agents/domain.md`
-- 以后由 skill 按需创建：`GLOSSARY.md`、`docs/adr/`、`.scratch/`（wayfinder 的地图）
+- 以后由 skill 按需创建：`GLOSSARY.md`、`docs/adr/`、`.scratch/`（wayfinder 的地图）、`CODING_STANDARDS.md`（retro 写入，code-review 读取）
 
 ## 已存在时
 
@@ -150,8 +150,10 @@ skill 靠这一节找到上面两个文件。按[主流程 Step 5](installation.
   - 需求大到一个会话装不下、或者还不知道怎么做时，用 `wayfinder` 画地图、逐个解决决策工单（地图在 `.scratch/`），路线清楚后再 `/opsx:propose`
   - 能从代码或官方文档查到的问题，交给 `research`；要看到效果才能决定的，用 `prototype` 做一个用完就扔的原型，原型不合进主分支
 - **propose**：`tasks.md` 按功能**纵向切片**拆任务：一个任务包含从数据到界面的一整条路径，能单独交付和验证；不要按层横着拆（先全部数据库、再全部 service……）
+- **上下文**：从追问需求到用户确认提案，在同一个上下文里做完，中途不 `/clear`、不 `/compact`，让提案直接用上追问时的完整讨论。apply 阶段上下文快满时，做完当前任务就停下，提醒用户 `/clear` 后重新运行 `/opsx:apply`，它会从 tasks.md 里没勾选的任务接着做；不要在任务中途 `/compact`
 - **apply**：每个任务用 `tdd`：先和用户确认要测试的公开接口（seam），再先写会失败的测试、写最少的代码让它通过。难查的 bug 和性能问题用 `diagnosing-bugs`：先做出能稳定复现的检查，再缩小范围、提假设、加日志、修复、补回归测试
 - **verify 前**：用 `mattpocock-skills:code-review`（不是内置的 `/code-review`），基准点是当前分支和主分支的分叉点，规格是 `openspec/changes/<变更>/`。它分"编码规范"和"规格"两个方面并行审查、分开报告，两个方面的问题都处理完再 `/opsx:verify`
+- **archive 后**：过程不顺（返工、审查查出问题、同类错误反复出现）时，在同一会话里、`/clear` 之前提醒用户输入 `/mattpocock-skills:retro`（只能由用户输入）。用 `diagnosing-bugs` 修完 bug 后也这样做。retro 只改开发环境，不改代码：机械性的错误加成自动检查（lint 规则、pre-commit、CI），需要判断的规则写进 `CODING_STANDARDS.md`，code-review 审查时会读这个文件；采纳哪些由用户挑选
 - **日常**：每隔一段时间用 `improve-codebase-architecture` 扫一遍代码库找可以加深的模块；选中的重构项走 `/opsx:propose`，不要直接改
 - **本项目不用**：`to-spec`、`to-tickets`、`implement`、`implement-spec`（OpenSpec 的 propose / apply 已经覆盖）、`triage`（不用 GitHub Issues）、`setup-matt-pocock-skills`（配置已经写好，重跑可能改回 GitHub）。`ask-matt` 推荐这几个时，换成对应的 OpenSpec 命令
 ```

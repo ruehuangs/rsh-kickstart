@@ -94,7 +94,7 @@ rsh-kickstart/
 | **[OpenSpec](skills/rsh-kickstart/references/installation-openspec.md)（核心，始终安装）** | 开发主流程：先写提案和规范，确认后实现，验证后归档 | `openspec/`、`.claude/skills/openspec-*`、`.claude/commands/opsx/` | `openspec` ≥ 1.15 |
 | [CodeGraph](skills/rsh-kickstart/references/installation-codegraph.md) | 预索引的代码知识图谱 | `.mcp.json`、`.claude/settings.json`、`.claude/CLAUDE.md` | `codegraph` |
 | [agent-browser](skills/rsh-kickstart/references/installation-agent-browser.md) | 通过 CDP 控制浏览器 | `.claude/skills/agent-browser`、`skills-lock.json`、`agent-browser.json` | `agent-browser` |
-| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补 OpenSpec 的环节：提案前追问需求（grill）、TDD、分编码规范和规格两个方面审查代码、排查难查的 bug；术语和长期决策沉淀在 `GLOSSARY.md`、`docs/adr/` | `.claude/settings.json`（插件）、`docs/agents/` | — |
+| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补 OpenSpec 的环节：提案前追问需求（grill）、TDD、分编码规范和规格两个方面审查代码、排查难查的 bug、开发后复盘并改进开发环境（retro）；术语和长期决策沉淀在 `GLOSSARY.md`、`docs/adr/` | `.claude/settings.json`（插件）、`docs/agents/` | — |
 
 ### 默认配置
 
@@ -119,14 +119,15 @@ rsh-kickstart/
    （需求不清时）     （生成全部产物）   （确认前不写代码） （按 tasks 实现）  （核对规范）     （合并进规范）
    ```
 
-2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时）、diagnosing-bugs（难查的 bug）、Matt 的 code-review（verify 前审查），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
+2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时）、diagnosing-bugs（难查的 bug）、Matt 的 code-review（verify 前审查）、retro（过程不顺时复盘），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
 3. **`## Agent skills`**（装了 Matt Pocock skills 时）：告诉 Matt 的 skills 规格在 OpenSpec 里、术语和 ADR 在哪里
 
 装了 Matt Pocock skills 时，主流程变成：
 
    ```
-   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply   →  code-review  →  /opsx:verify  →  /opsx:archive
-   （需求说不清时）     （tasks 纵向切片）              （每个任务 tdd）  （规范 + 规格）
+   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply   →  code-review  →  /opsx:verify  →  /opsx:archive  →  retro
+   （需求说不清时）     （tasks 纵向切片）              （每个任务 tdd）  （规范 + 规格）                                    （过程不顺时复盘）
+   └──────── 同一个上下文，不 clear ────────┘           （任务之间可 clear）
    ```
 
 **小改动不走流程**：不改变规范里写明的行为、改动集中在一两处、一句话说得清（如修 bug、样式微调、文案），直接改，不建 OpenSpec 变更，也不调用 grill、tdd、code-review。完整流程图见 [SKILL.md](skills/rsh-kickstart/SKILL.md#装好后的开发流程)。
