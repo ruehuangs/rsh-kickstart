@@ -22,11 +22,18 @@
 
 装在 `~/.claude/` 下的东西只存在于你这台电脑。换台机器、队友 clone 仓库，全都没有。
 
-**以 OpenSpec 为开发主流程**：每个项目都会装上 [OpenSpec](https://github.com/Fission-AI/OpenSpec)，按"探索 → 提案 → 确认 → 实现 → 验证 → 归档"推进开发。其他工具都挂在这条流程的各个阶段上：提案时用 CodeGraph 查影响范围，设计时用 context7 核对 API，验证时用 agent-browser 在浏览器里检查。
+**开发流程很轻**：需求 → 直接改 → 检查 → 提交。不写提案、不建变更、不归档。一个人、半天内能做完的改动，写文档的时间不该超过写代码的时间。唯一保留的一道关是**需求说不清时先问清楚**（grill-with-docs），因为那是返工的主要来源。
+
+**工具挂在流程的节点上**：
+
+- 改接口前用 CodeGraph 查调用方
+- 写依赖库的代码前用 context7 核对 API
+- 改完涉及界面的功能用 agent-browser 打开看效果
+- 查资料用 exa / searchcode，而不是凭记忆
 
 **rsh-kickstart 只做项目级安装**：
 
-- 所有东西写进项目目录（`.mcp.json`、`.claude/`、`openspec/`、`CLAUDE.md`），提交到 git 后，团队共享同一套环境
+- 所有东西写进项目目录（`.mcp.json`、`.claude/`、`CLAUDE.md`），提交到 git 后，团队共享同一套环境
 - 不只是装上：顺带写好**默认配置**，并把**使用方法**写进 `CLAUDE.md`，Claude 装完就知道怎么用
 - 每个模块一份短小的安装文档，写清楚**装了什么、写到哪、为什么这样装**
 - 安装文档写给 Claude 读：让 Claude 照文档执行，而不是你手敲命令
@@ -49,7 +56,7 @@ npx skills add ruehuangs/rsh-kickstart -g -a claude-code -y
 
 ```
 /rsh-kickstart                    # 完整流程：盘点现状 → 选择模块 → 安装和默认配置 → 把使用方法写进 CLAUDE.md
-/rsh-kickstart exa codegraph      # 装指定模块（OpenSpec 始终会装）
+/rsh-kickstart exa codegraph      # 装指定模块
 ```
 
 也可以直接说"给这个项目装上我常用的工具"，Claude 会自动触发。
@@ -75,7 +82,6 @@ rsh-kickstart/
         ├── installation.md                ← 主流程：盘点 → 选模块 → 安装 → CLAUDE.md → 汇报
         ├── installation-mcp.md            ← exa / context7 / searchcode
         ├── installation-caveman.md        ← 压缩回复，省 token
-        ├── installation-openspec.md       ← 核心：OpenSpec 开发主流程
         ├── installation-codegraph.md      ← 代码知识图谱
         ├── installation-agent-browser.md  ← 浏览器自动化
         └── installation-mattpocock.md     ← Matt Pocock skills：只用探索阶段的 grill-with-docs
@@ -85,16 +91,17 @@ rsh-kickstart/
 
 ## 模块
 
+所有模块都是可选的，没有核心模块：这套流程不依赖任何工具，装上只是让 Claude 查得更准、看得更清。
+
 | 模块 | 作用 | 写进项目的文件 | 本机需要的 CLI |
 |---|---|---|---|
 | [exa](skills/rsh-kickstart/references/installation-mcp.md) | 联网搜索 | `.mcp.json` | — |
 | [context7](skills/rsh-kickstart/references/installation-mcp.md) | 库和框架的最新文档 | `.mcp.json` | — |
 | [searchcode](skills/rsh-kickstart/references/installation-mcp.md) | 公开仓库代码搜索 | `.mcp.json` | — |
 | [caveman](skills/rsh-kickstart/references/installation-caveman.md) | 压缩回复约 65–75%，省 token | `.claude/settings.json`（插件）、`.caveman.json` | — |
-| **[OpenSpec](skills/rsh-kickstart/references/installation-openspec.md)（核心，始终安装）** | 开发主流程：先写提案和规范，确认后实现，验证后归档 | `openspec/`、`.claude/skills/openspec-*`、`.claude/commands/opsx/` | `openspec` ≥ 1.15 |
 | [CodeGraph](skills/rsh-kickstart/references/installation-codegraph.md) | 预索引的代码知识图谱 | `.mcp.json`、`.claude/settings.json`、`.claude/CLAUDE.md` | `codegraph` |
 | [agent-browser](skills/rsh-kickstart/references/installation-agent-browser.md) | 通过 CDP 控制浏览器 | `.claude/skills/agent-browser`、`skills-lock.json`、`agent-browser.json` | `agent-browser` |
-| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补探索环节：提案前用 grill-with-docs 把需求追问清楚，术语沉淀到 `GLOSSARY.md`、长期决策沉淀到 `docs/adr/`；其余 skill 不用 | `.claude/settings.json`（插件）、`GLOSSARY.md`、`docs/adr/`（按需创建） | — |
+| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补探索环节：需求说不清时用 grill-with-docs 问清，术语沉淀到 `GLOSSARY.md`、长期决策沉淀到 `docs/adr/`；其余 skill 不用 | `.claude/settings.json`（插件）、`GLOSSARY.md`、`docs/adr/`（按需创建） | — |
 
 ### 默认配置
 
@@ -103,36 +110,30 @@ rsh-kickstart/
 | 模块 | 默认配置 | 配置写在 |
 |---|---|---|
 | caveman | 每个会话自动开启标准压缩（`defaultMode: caveman`） | `.caveman.json` |
-| OpenSpec | 开启全部 12 个工作流（含 `verify`）；产物用中文书写；在规则里把其他工具挂到各个阶段（提案要列影响范围、任务要写验证方式、归档前要先 verify 等） | `openspec/config.yaml`、本机 OpenSpec 全局配置 |
 | agent-browser | 无头运行；截图存到 `.agent-browser/screenshots/`（已加入 `.gitignore`） | `agent-browser.json` |
-| Matt Pocock skills | 只装插件、只用 `grill-with-docs`；不运行它自带的 setup，也不创建 `docs/agents/`：追问时直接读写根目录 `GLOSSARY.md` 和 `docs/adr/`（单上下文布局，按需创建） | `GLOSSARY.md`、`docs/adr/` |
-| 全部 | 预先放行：`mcp__exa__*`、`mcp__context7__*`、`mcp__searchcode__*`、`mcp__codegraph__*`、`Bash(openspec *)`、`Bash(codegraph *)`、`Bash(agent-browser *)` | `.claude/settings.json` |
+| Matt Pocock skills | 只装插件、只用 `grill-with-docs`；不运行它自带的 setup，也不创建 `docs/agents/`：追问时直接读写根目录 `GLOSSARY.md` 和 `docs/adr/`（按需创建） | `GLOSSARY.md`、`docs/adr/` |
+| 全部 | 预先放行：`mcp__exa__*`、`mcp__context7__*`、`mcp__searchcode__*`、`mcp__codegraph__*`、`Bash(codegraph *)`、`Bash(agent-browser *)` | `.claude/settings.json` |
 
 ### 使用方法
 
 项目根目录的 `CLAUDE.md` 会写入以下几段：
 
-1. **`## 开发流程：以 OpenSpec 为主`**，放在最前面：规定哪些改动必须走 OpenSpec、哪些可以直接改，以及完整的流程：
+1. **`## 开发流程：轻量`**，放在最前面：
 
    ```
-   /opsx:explore  →  /opsx:propose  →  用户确认  →  /opsx:apply  →  /opsx:verify  →  /opsx:archive
-   （需求不清时）     （生成全部产物）   （确认前不写代码） （按 tasks 实现）  （核对规范）     （合并进规范）
+   需求  →  直接改  →  检查  →  提交
+    │
+    ├─ 说不清 → grill-with-docs 问清楚
+    └─ 改前查调用方（CodeGraph）、核对 API（context7）
    ```
 
-2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
-3. **术语和决策**（装了 Matt Pocock skills 时）：`GLOSSARY.md` 记项目术语，`docs/adr/` 记跨变更长期有效的决策，由 grill-with-docs 按需创建
+   一次只改一件事；不强制先写测试；半天做不完的才在 `docs/changes/` 写几行备忘。
 
-装了 Matt Pocock skills 时，主流程变成：
+2. **`## 工具使用方法`**：一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）。
 
-   ```
-   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply  →  /opsx:verify  →  /opsx:archive
-   （需求说不清时）     （tasks 纵向切片）              （按 tasks 实现，任务之间可 clear）
-   └──────────── 同一个上下文，不 clear ────────────┘
-   ```
+3. **术语和决策**（装了 Matt Pocock skills 时）：`GLOSSARY.md` 记项目术语，`docs/adr/` 记跨需求长期有效的决策，由 grill-with-docs 按需创建。
 
-**小改动不走流程**：不改变规范里写明的行为、改动集中在一两处、一句话说得清（如修 bug、样式微调、文案），直接改，不建 OpenSpec 变更，也不调用 grill-with-docs。完整流程图见 [SKILL.md](skills/rsh-kickstart/SKILL.md#装好后的开发流程)。
-
-具体内容见各模块文档里的"开发流程""使用方法"两节，可以按你的习惯修改。
+具体内容见各模块文档里的"使用方法"一节，可以按你的习惯修改。
 
 ---
 
@@ -141,8 +142,8 @@ rsh-kickstart/
 `/rsh-kickstart` 会先盘点再动手：
 
 1. 项目已有 `skills-lock.json` → 只补装缺失的 skills，已存在的不动
-2. 列出已有的 MCP、skills、`openspec/`、`.codegraph/`
-3. 只补缺失的模块。例如已有 `openspec/` 时执行 `openspec update` 而不是重新 init；配置齐全但缺少 `.codegraph/` 时，只建索引
+2. 列出已有的 MCP、skills、`.codegraph/`、`GLOSSARY.md`、`docs/adr/`
+3. 只补缺失的模块。例如配置齐全但缺少 `.codegraph/` 时，只建索引
 4. `.mcp.json`、`settings.json`、`CLAUDE.md` 一律合并或追加，不整份替换
 
 ---
@@ -154,9 +155,6 @@ MCP 和 skill 文件都随仓库走，但 CLI 要每个人在自己的电脑上�
 ```bash
 npm install -g @colbymchenry/codegraph      # 用了 CodeGraph 时必装，否则每次发消息 hook 都会报错
 codegraph init                              # 建本机索引
-npm install -g @fission-ai/openspec@latest  # 必装，版本 ≥ 1.15
-openspec config set profile custom          # 开启全部 12 个工作流，否则执行 openspec update 时会删掉一半
-openspec config set workflows '["propose","explore","new","continue","ff","apply","verify","update","sync","archive","bulk-archive","onboard"]'
 npm install -g agent-browser && agent-browser install   # 用了 agent-browser 时
 ```
 

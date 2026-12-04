@@ -80,9 +80,10 @@ MCP 只提供一个工具 `codegraph_explore`（已用 `tools/list` 核实），
     - `codegraph impact <符号>`：改它会影响哪些代码
     - `codegraph affected <文件...>`：这些文件改动后，哪些测试要跑
     - `codegraph node <符号>`：读一个符号的源码和上下游
-- **OpenSpec 阶段**：
-  - explore、propose：理解现有实现，用 `impact` / `callers` 查清受影响的模块，写进提案的影响部分
-  - apply：修改函数或接口之前，先查调用方，改动要覆盖所有调用方；改完用 `affected` 找出要跑的测试
+- **用在**：
+  - 改函数或接口之前，用 `impact` / `callers` 查清调用方，改动要覆盖所有调用方
+  - 排查 bug 时追调用路径
+  - 改完用 `affected` 找出要跑的测试
 - **索引过期**：结果和预期明显不符（比如刚加的符号查不到）时，先执行 `codegraph sync` 再查；`codegraph status` 可以查看索引状态
 - grep 仍然适合搜字面文本：日志文案、配置键、错误信息字符串
 ```

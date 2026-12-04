@@ -75,8 +75,7 @@ skill 只教 Claude 怎么用；真正干活的是本机的 `agent-browser` CLI�
 
 ```markdown
 ### agent-browser（浏览器自动化）
-- OpenSpec 阶段：**apply、verify**。完成涉及界面的任务后，按 tasks.md 里写的验证步骤打开页面实际检查；`/opsx:verify` 时，逐条对照 specs 里的 Scenario 在浏览器里验证
-- 检查内容：截图看效果，查控制台报错（`console`、`errors`）和失败的网络请求（`requests`）
+- **用在**：改完涉及界面的功能后，打开页面实际检查；截图看效果，查控制台报错（`console`、`errors`）和失败的网络请求（`requests`）
 - 操作页面前先拿快照（`snapshot`），用快照里的元素引用（如 `@e3`）点击、填写，不要猜 CSS 选择器
 - 截图保存在 `.agent-browser/screenshots/`，引用截图时给出路径
 - 默认无头运行；用户想看操作过程时加 `--headed`

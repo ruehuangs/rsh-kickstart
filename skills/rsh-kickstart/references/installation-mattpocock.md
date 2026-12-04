@@ -2,9 +2,10 @@
 
 > [mattpocock/skills](https://github.com/mattpocock/skills)：Matt Pocock 日常用的一套工程 skills。它**补流程，但不接管流程**。
 >
-> 本项目只用一个：**`grill-with-docs`**。OpenSpec 已经管住了规格、拆任务、实现和验证，最缺的是提案前把需求问清楚这一步——需求一句话说不清时，先让 `grill-with-docs` 逐个分支追问到都有结论，再 `/opsx:propose`。追问过程中定下的术语写进 `GLOSSARY.md`，跨变更长期有效的决策写成 `docs/adr/` 里的 ADR，后续提案、代码命名、测试名都用同一套词。
+> 本项目只用一个：**`grill-with-docs`**。这套流程很轻，不写提案也不留档，唯一容易亏本的地方是**需求没想清楚就动手**——需求一句话说不清时，先让 `grill-with-docs` 逐个分支追问到都有结论，再写代码。追问过程中定下的术语写进 `GLOSSARY.md`，跨需求长期有效的决策写成 `docs/adr/` 里的 ADR，后续代码命名、测试名都用同一套词。
 >
 > 其余 skill（`tdd`、`code-review`、`retro`、`diagnosing-bugs`、`wayfinder` 等）**不进本项目的流程**，见下文"不用的 skill"。
+
 ## 为什么装插件，而不是用 `npx skills` 装
 
 - **带命名空间**：插件里的 skill 名是 `mattpocock-skills:<名>`
@@ -61,14 +62,14 @@ claude plugin install mattpocock-skills@claude-plugins-official --scope project
 
 | skill | 本项目为什么不用 |
 |---|---|
-| `tdd` | 不强制先写测试。任务的验证方式写在 `tasks.md` 里，可以是测试命令，也可以是手动检查 |
-| `code-review` | 用 `/opsx:verify` 核对实现与规范、任务是否一致 |
+| `tdd` | 不强制先写测试。项目有测试就在改完时跑相关测试，行为改动建议补测试 |
+| `code-review` | 自己 review；需要时让 Claude 自查一遍 diff |
 | `diagnosing-bugs`、`retro` | 排查和复盘按需自行处理，不进流程 |
-| `wayfinder` | 需求大到一个会话装不下时，仍用 `/opsx:propose` 拆；装不下就分几次提案 |
-| `to-spec`、`to-tickets`、`implement`、`implement-spec` | OpenSpec 的 propose / apply 已经覆盖 |
+| `wayfinder` | 需求大时先用 grill 问清，再拆成几次直接改 |
+| `to-spec`、`to-tickets`、`implement`、`implement-spec` | 不写规格、不拆工单，直接实现 |
 | `triage` | 不用 GitHub Issues 管工单 |
 | `setup-matt-pocock-skills` | 会写一套本项目用不到的配置，见上文"默认配置" |
-| `ask-matt` | 它推荐的是整套流程，和本项目只用探索阶段的做法不符 |
+| `ask-matt` | 它推荐的是整套流程，和本项目只用 grill-with-docs 的做法不符 |
 
 ## 卸载
 

@@ -79,7 +79,7 @@ mcp__searchcode__*
 - **什么时候用**：写或改依赖某个库、框架的代码；确认 API 签名、参数、配置项；判断某个能力在当前版本是否存在；升级依赖前查版本差异
 - **怎么用**：先 `resolve-library-id` 把库名解析成 ID，再用 `query-docs` 带上具体主题（如 "routing"、"middleware"）查询，不要笼统地查整个库
 - **版本**：以项目的依赖文件（package.json、go.mod、pyproject.toml 等）为准，查对应版本的文档
-- **OpenSpec 阶段**：design 核对能力是否存在、API 是否可用；apply 照着文档实现
+- **用在**：写或改依赖某个库的代码前，核对 API 签名和配置项；判断某个能力在当前版本是否存在
 - **不要**凭记忆写 API；不要用 WebSearch 去搜官方文档
 
 ### searchcode（公开仓库代码搜索）—— 需要参考真实代码时首选
@@ -88,14 +88,14 @@ mcp__searchcode__*
   - 不熟悉的仓库，先 `code_analyze` 了解概况，或用 `code_file_tree` 看目录结构
   - `code_search` 搜代码（支持正则、布尔查询）；`code_find_usages` 找某个库在仓库里被哪些文件使用
   - 定位后用 `code_get_file` 读具体函数或文件；一次读多个文件用 `code_get_files`
-- **OpenSpec 阶段**：explore、design，寻找参考实现，比较方案
+- **用在**：文档不够，想看真实用法；比较几种开源实现；排查依赖的行为
 - **不要** clone 整个仓库来看几个文件；不要用 WebFetch 抓 GitHub 网页
 
 ### exa（网页搜索）—— 需要最新信息时首选
 - **什么时候用**：训练数据之后的信息，如最新版本号、发布说明、安全公告、新闻；报错信息的社区讨论；第三方服务、产品的现状和价格；context7 里没有收录的资料
 - **怎么用**：先 `web_search_exa` 搜索，搜索词用英文效果更好；摘要不够时，用 `web_fetch_exa` 读取全文
-- **OpenSpec 阶段**：explore、design，调研方案和业界做法
-- 写进提案、设计的关键事实，要注明来源链接
+- **用在**：需要训练数据之后的信息时，例如查最新版本、发布说明、报错的社区讨论
+- 写进代码或说明的关键事实，要注明来源链接
 - **不要**用内置的 WebSearch / WebFetch，除非 exa 不可用或调用失败
 ```
 
