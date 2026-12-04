@@ -65,7 +65,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
   本项目以 OpenSpec 为开发主流程，openspec/specs/ 是系统行为的唯一依据。
   产物要写得完整清晰，不使用 caveman 等压缩写法。
-  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）、Matt Pocock skills（grill-with-docs、tdd、code-review、diagnosing-bugs、retro；项目术语在 GLOSSARY.md，长期决策在 docs/adr/）。
+  可用工具：CodeGraph（代码图谱）、context7（库文档）、exa（联网搜索）、searchcode（公开代码搜索）、agent-browser（浏览器验证）、Matt Pocock skills（只用 grill-with-docs 追问需求；项目术语在 GLOSSARY.md，长期决策在 docs/adr/）。
 
 rules:
   proposal:
@@ -87,19 +87,15 @@ operations:
   apply:
     guidance:
       - 修改函数或接口前，先用 CodeGraph 查调用方，确保改动覆盖全部调用方
-      - 每个任务用 tdd：先确认要测试的公开接口，再先写会失败的测试、写最少的代码让它通过
-      - 遇到难查的 bug 或性能问题，用 diagnosing-bugs 按步骤排查，不要反复试错
       - 每完成一个任务，运行它的验证，并在 tasks.md 中勾选
       - 上下文快满时，做完当前任务就停下，提醒用户 /clear 后重新运行 /opsx:apply 接着做；不要在任务中途 compact
       - 发现提案或设计不成立时，先停下来用 /opsx:update 更新产物，不要偏离规范硬写
   archive:
     guidance:
-      - 归档前先用 mattpocock-skills:code-review 分编码规范、规格两个方面审查（规格指向本变更目录），处理完问题再运行 /opsx:verify
       - 归档前先运行 /opsx:verify，确认实现与规范、任务一致
-      - 归档后，如果过程不顺（返工、审查查出问题、同类错误反复出现），提醒用户在 /clear 之前输入 /mattpocock-skills:retro 复盘
 ```
 
-**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行；没装 mattpocock，就删掉提到 GLOSSARY.md、docs/adr/、tdd、diagnosing-bugs、code-review、retro 的行，"上下文快满时"那一行，以及"按功能纵向切片"这一行（纵向切片是 Matt Pocock 的拆法，不装也可以保留，由用户决定）。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
+**按本次实际安装的模块裁剪**：没装的工具，把提到它的那一行删掉，同时改掉 `可用工具：` 那一行，只列装了的。比如没装 caveman，就删掉"不使用 caveman 等压缩写法"这一行；没装 mattpocock，就删掉提到 GLOSSARY.md、docs/adr/ 的行，"上下文快满时"那一行，以及"按功能纵向切片"这一行（纵向切片是好做法，不装也可以保留，由用户决定）。注意：`context: |` 里的内容是纯文本，不能用 `#` 写注释。
 
 ### 2. 放行规则
 
@@ -175,12 +171,10 @@ openspec 的 skill 会频繁调用 `openspec list`、`openspec status`、`opensp
 
 **装了 mattpocock 时**，按下面修改上面的"标准流程"和"小改动"两节；没装时不改：
 
-- 第 1 步改为"**探索**（需求不清时）：需求一句话说不清时，先用 `grill-with-docs` 追问到每个分支都有结论；需求大到一个会话装不下时，用 `wayfinder` 逐个解决决策问题；只想自由讨论和调研时，用 `/opsx:explore`。这一步都不写代码"
+- 第 1 步改为"**探索**（需求不清时）：需求一句话说不清时，先用 `grill-with-docs` 追问到每个分支都有结论，讨论中定下的术语写进 `GLOSSARY.md`、长期决策写进 `docs/adr/`；只想自由讨论和调研时，用 `/opsx:explore`。这一步都不写代码"
 - 第 3 步后加"第 1～3 步在同一个上下文里完成，中途不 `/clear`、不 `/compact`，让提案直接用上追问时的完整讨论"
-- 第 4 步后加"每个任务用 `tdd` 先写测试再实现。上下文快满时，做完当前任务就停下，提醒用户 `/clear` 后重新运行 `/opsx:apply`，它会从 tasks.md 里没勾选的任务接着做；不要在任务中途 `/compact`"
-- 第 5 步前加"先用 `mattpocock-skills:code-review` 分编码规范、规格两个方面审查，问题处理完再 verify"
-- 第 6 步后加第 7 步"**复盘**：归档后，在同一会话里、`/clear` 之前，提醒用户输入 `/mattpocock-skills:retro`。它只改开发环境，不改代码：机械性的错误加成自动检查（lint 规则、pre-commit、CI），需要判断的规则写进 `CODING_STANDARDS.md`（code-review 审查时会读），由用户挑选要采纳哪些。过程不顺（返工、审查查出问题、同类错误反复出现）时必做，顺利时可以跳过"
-- "小改动"一节末尾加"小改动不调用 `grill-with-docs`、`tdd`、`code-review`；只有 bug 难查、原因不明时，才用 `diagnosing-bugs` 排查，修好后提醒用户在同一会话里运行 `/mattpocock-skills:retro`，看怎样能提前发现这类 bug"
+- 第 4 步后加"上下文快满时，做完当前任务就停下，提醒用户 `/clear` 后重新运行 `/opsx:apply`，它会从 tasks.md 里没勾选的任务接着做；不要在任务中途 `/compact`"
+- "小改动"一节末尾加"小改动不调用 `grill-with-docs`，直接改"
 
 ## 卸载
 

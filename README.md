@@ -78,7 +78,7 @@ rsh-kickstart/
         ├── installation-openspec.md       ← 核心：OpenSpec 开发主流程
         ├── installation-codegraph.md      ← 代码知识图谱
         ├── installation-agent-browser.md  ← 浏览器自动化
-        └── installation-mattpocock.md     ← Matt Pocock skills：补 OpenSpec 的环节
+        └── installation-mattpocock.md     ← Matt Pocock skills：只用探索阶段的 grill-with-docs
 ```
 
 ---
@@ -94,7 +94,7 @@ rsh-kickstart/
 | **[OpenSpec](skills/rsh-kickstart/references/installation-openspec.md)（核心，始终安装）** | 开发主流程：先写提案和规范，确认后实现，验证后归档 | `openspec/`、`.claude/skills/openspec-*`、`.claude/commands/opsx/` | `openspec` ≥ 1.15 |
 | [CodeGraph](skills/rsh-kickstart/references/installation-codegraph.md) | 预索引的代码知识图谱 | `.mcp.json`、`.claude/settings.json`、`.claude/CLAUDE.md` | `codegraph` |
 | [agent-browser](skills/rsh-kickstart/references/installation-agent-browser.md) | 通过 CDP 控制浏览器 | `.claude/skills/agent-browser`、`skills-lock.json`、`agent-browser.json` | `agent-browser` |
-| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补 OpenSpec 的环节：提案前追问需求（grill）、TDD、分编码规范和规格两个方面审查代码、排查难查的 bug、开发后复盘并改进开发环境（retro）；术语和长期决策沉淀在 `GLOSSARY.md`、`docs/adr/` | `.claude/settings.json`（插件）、`docs/agents/` | — |
+| [Matt Pocock skills](skills/rsh-kickstart/references/installation-mattpocock.md) | 补探索环节：提案前用 grill-with-docs 把需求追问清楚，术语沉淀到 `GLOSSARY.md`、长期决策沉淀到 `docs/adr/`；其余 skill 不用 | `.claude/settings.json`（插件）、`GLOSSARY.md`、`docs/adr/`（按需创建） | — |
 
 ### 默认配置
 
@@ -105,7 +105,7 @@ rsh-kickstart/
 | caveman | 每个会话自动开启标准压缩（`defaultMode: caveman`） | `.caveman.json` |
 | OpenSpec | 开启全部 12 个工作流（含 `verify`）；产物用中文书写；在规则里把其他工具挂到各个阶段（提案要列影响范围、任务要写验证方式、归档前要先 verify 等） | `openspec/config.yaml`、本机 OpenSpec 全局配置 |
 | agent-browser | 无头运行；截图存到 `.agent-browser/screenshots/`（已加入 `.gitignore`） | `agent-browser.json` |
-| Matt Pocock skills | 不运行它自带的 setup，直接写好"以 OpenSpec 为准"的配置：规格和工单就是 `openspec/changes/` 和 `tasks.md`，不用 GitHub Issues；单上下文术语表（`GLOSSARY.md` + `docs/adr/`） | `docs/agents/issue-tracker.md`、`docs/agents/domain.md` |
+| Matt Pocock skills | 只装插件、只用 `grill-with-docs`；不运行它自带的 setup，也不创建 `docs/agents/`：追问时直接读写根目录 `GLOSSARY.md` 和 `docs/adr/`（单上下文布局，按需创建） | `GLOSSARY.md`、`docs/adr/` |
 | 全部 | 预先放行：`mcp__exa__*`、`mcp__context7__*`、`mcp__searchcode__*`、`mcp__codegraph__*`、`Bash(openspec *)`、`Bash(codegraph *)`、`Bash(agent-browser *)` | `.claude/settings.json` |
 
 ### 使用方法
@@ -119,18 +119,18 @@ rsh-kickstart/
    （需求不清时）     （生成全部产物）   （确认前不写代码） （按 tasks 实现）  （核对规范）     （合并进规范）
    ```
 
-2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时）、diagnosing-bugs（难查的 bug）、Matt 的 code-review（verify 前审查）、retro（过程不顺时复盘），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
-3. **`## Agent skills`**（装了 Matt Pocock skills 时）：告诉 Matt 的 skills 规格在 OpenSpec 里、术语和 ADR 在哪里
+2. **`## 工具使用方法`**：开头是一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）和它在 OpenSpec 哪个阶段使用
+3. **术语和决策**（装了 Matt Pocock skills 时）：`GLOSSARY.md` 记项目术语，`docs/adr/` 记跨变更长期有效的决策，由 grill-with-docs 按需创建
 
 装了 Matt Pocock skills 时，主流程变成：
 
    ```
-   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply   →  code-review  →  /opsx:verify  →  /opsx:archive  →  retro
-   （需求说不清时）     （tasks 纵向切片）              （每个任务 tdd）  （规范 + 规格）                                    （过程不顺时复盘）
-   └──────── 同一个上下文，不 clear ────────┘           （任务之间可 clear）
+   grill-with-docs  →  /opsx:propose  →  用户确认  →  /opsx:apply  →  /opsx:verify  →  /opsx:archive
+   （需求说不清时）     （tasks 纵向切片）              （按 tasks 实现，任务之间可 clear）
+   └──────────── 同一个上下文，不 clear ────────────┘
    ```
 
-**小改动不走流程**：不改变规范里写明的行为、改动集中在一两处、一句话说得清（如修 bug、样式微调、文案），直接改，不建 OpenSpec 变更，也不调用 grill、tdd、code-review。完整流程图见 [SKILL.md](skills/rsh-kickstart/SKILL.md#装好后的开发流程)。
+**小改动不走流程**：不改变规范里写明的行为、改动集中在一两处、一句话说得清（如修 bug、样式微调、文案），直接改，不建 OpenSpec 变更，也不调用 grill-with-docs。完整流程图见 [SKILL.md](skills/rsh-kickstart/SKILL.md#装好后的开发流程)。
 
 具体内容见各模块文档里的"开发流程""使用方法"两节，可以按你的习惯修改。
 

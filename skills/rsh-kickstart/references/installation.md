@@ -60,7 +60,7 @@ npx -y skills@latest add <来源> --agent claude-code --skill <缺失1> --skill 
 | **openspec** | **核心：开发主流程，始终安装** | [installation-openspec.md](installation-openspec.md) |
 | codegraph | 代码知识图谱 | [installation-codegraph.md](installation-codegraph.md) |
 | agent-browser | skill：浏览器自动化 | [installation-agent-browser.md](installation-agent-browser.md) |
-| mattpocock | 插件：补 OpenSpec 的环节（提案前追问需求、TDD、分两个方面审查代码、排查难查的 bug、开发后复盘） | [installation-mattpocock.md](installation-mattpocock.md) |
+| mattpocock | 插件：补探索环节（提案前用 grill-with-docs 追问需求，术语进 `GLOSSARY.md`、长期决策进 `docs/adr/`） | [installation-mattpocock.md](installation-mattpocock.md) |
 
 **openspec 是核心模块，始终安装**，不出现在选项里。本项目以 OpenSpec 为开发主流程，其他工具都挂在它的各个阶段上。只有用户明确说"不要 OpenSpec"时才跳过，并提醒用户：这样 CLAUDE.md 里就没有开发主流程了。
 
@@ -93,7 +93,7 @@ node -e "const fs=require('fs'),f='.claude/settings.json';fs.mkdirSync('.claude'
 
 ## Step 5：把开发流程和使用方法写进项目 CLAUDE.md
 
-把下面几段写进项目根目录的 `CLAUDE.md`。第一段规定开发主流程，第二段说明各个工具在流程的哪个阶段用、怎么用，装了 mattpocock 时再加第三段，告诉 Matt 的 skills 去哪里找规格和项目术语：
+把下面几段写进项目根目录的 `CLAUDE.md`。第一段规定开发主流程，第二段说明各个工具在流程的哪个阶段用、怎么用：
 
 ```markdown
 <installation-openspec.md 中"开发流程（写进 CLAUDE.md）"一节的内容>
@@ -109,23 +109,18 @@ node -e "const fs=require('fs'),f='.claude/settings.json';fs.mkdirSync('.claude'
 | 训练数据之后的信息：最新版本、发布说明、新闻、报错的社区讨论、第三方服务现状 | **exa** | 内置 WebSearch / WebFetch |
 | 理解本项目代码、定位实现、追调用链、改动前查影响范围 | **CodeGraph** | 一上来就 grep、逐个读文件 |
 | 需求一句话说不清、方案要拍板 | **grill-with-docs**（Matt Pocock skills），问清后再 `/opsx:propose` | 带着模糊的需求直接写提案或代码 |
-| 难查的 bug、性能退化 | **diagnosing-bugs**（Matt Pocock skills） | 凭猜测改代码、反复试错 |
-| 提交 verify 前审查代码 | **mattpocock-skills:code-review**（分编码规范、规格两个方面） | 只跑 `/opsx:verify`，或用内置的 `/code-review` 代替 |
-| 归档后或修完难查的 bug 后，过程不顺（返工、审查查出问题、同类错误反复出现） | **retro**（Matt Pocock skills），在同一会话里、`/clear` 之前提醒用户输入 `/mattpocock-skills:retro` | 改完就结束，下次再犯同样的错 |
-| 项目术语、跨变更长期有效的设计决策 | **`GLOSSARY.md`、`docs/adr/`**（Matt Pocock skills 维护） | 凭印象回答、翻 git log 猜测 |
+| 项目术语、跨变更长期有效的设计决策 | **`GLOSSARY.md`、`docs/adr/`**（由 grill-with-docs 维护） | 凭印象回答、翻 git log 猜测 |
 
 <其余各模块文档"使用方法（写进 CLAUDE.md）"一节中的内容，每个模块一个 ### 小节>
-
-<装了 mattpocock 时：installation-mattpocock.md "使用方法"第一部分的 `## Agent skills` 一节>
 ```
 
-上表**只保留本项目实际装好的工具那几行**（后四行都属于 mattpocock）；一个都没装时，删掉整张表和它上面那段话里关于"下表"的句子。
+上表**只保留本项目实际装好的工具那几行**（后两行属于 mattpocock）；一个都没装时，删掉整张表和它上面那段话里关于"下表"的句子。
 
 规则：
 
 - `CLAUDE.md` 不存在时：创建，并按上面的顺序写入
-- `CLAUDE.md` 已存在时：不改动原有内容。"开发流程"一节插在第一个标题（通常是 `# 项目名`）及其简介之后、其余内容之前，因为它是这个项目的主规则；"工具使用方法"和"Agent skills"依次追加到末尾
-- 已经有"开发流程""工具使用方法"或"Agent skills"段落时，只补充缺少的内容，不要重复整段
+- `CLAUDE.md` 已存在时：不改动原有内容。"开发流程"一节插在第一个标题（通常是 `# 项目名`）及其简介之后、其余内容之前，因为它是这个项目的主规则；"工具使用方法"依次追加到末尾
+- 已经有"开发流程"或"工具使用方法"段落时，只补充缺少的内容，不要重复整段
 - 原有内容与 OpenSpec 流程冲突时（例如写了"直接改代码，不用写文档"），不要擅自改动，把冲突指给用户，由用户决定
 - 只写本项目实际装好的模块
 
@@ -140,7 +135,7 @@ node -e "const fs=require('fs'),f='.claude/settings.json';fs.mkdirSync('.claude'
 
 `.agent-browser/` 只在装了 agent-browser 时需要加。
 
-**不要**忽略 `.claude/`、`.mcp.json`、`openspec/`、`docs/agents/`、`docs/adr/`、`GLOSSARY.md`、`.scratch/`、`skills-lock.json`、`.caveman.json`、`agent-browser.json`。它们要提交，团队才能共享。（`.codegraph/` 自带 `.gitignore`，不用处理。）
+**不要**忽略 `.claude/`、`.mcp.json`、`openspec/`、`docs/adr/`、`GLOSSARY.md`、`skills-lock.json`、`.caveman.json`、`agent-browser.json`。它们要提交，团队才能共享。（`.codegraph/` 自带 `.gitignore`，不用处理。）
 
 ## Step 7：汇报
 
@@ -150,6 +145,6 @@ node -e "const fs=require('fs'),f='.claude/settings.json';fs.mkdirSync('.claude'
 2. 新增或修改了哪些文件（`git status --short` 的结果）
 3. **需要重启 Claude Code 会话**，新的 MCP、skill、插件、命令才会生效。重启后，Claude Code 会询问是否信任 `.mcp.json` 里的服务器
 4. 应用了哪些默认配置（配置文件、放行规则），以及想修改时改哪个文件
-5. 提醒提交这些改动，例如 `git add .claude .mcp.json openspec docs/agents skills-lock.json .caveman.json agent-browser.json .gitignore CLAUDE.md`（只列出实际存在的文件）
+5. 提醒提交这些改动，例如 `git add .claude .mcp.json openspec docs GLOSSARY.md skills-lock.json .caveman.json agent-browser.json .gitignore CLAUDE.md`（只列出实际存在的文件）
 6. **队友 clone 后需要做什么**：把本次涉及的 CLI 安装命令列出来（`codegraph` 必须装，否则 hook 每次都会报错；用到 openspec、agent-browser 时，对应的 CLI 也要装），再加上 `codegraph init`，以及 OpenSpec 全局工作流的设置命令（见 installation-openspec.md 前置条件第 2 步），否则队友执行 `openspec update` 会删掉一半工作流。用了 caveman、mattpocock 插件时说明：打开项目后 Claude Code 会提示安装项目启用的插件，同意即可
-7. 下一步怎么开始：在新会话里执行 `/opsx:propose "第一个需求"`，或者需求还不清楚时先 `/opsx:explore`；不熟悉流程时用 `/opsx:onboard`。装了 mattpocock 时补一句：需求说不清时先用 `grill-with-docs` 问清楚再提案，**不要运行 `/setup-matt-pocock-skills`**（配置已按 OpenSpec 写好）
+7. 下一步怎么开始：在新会话里执行 `/opsx:propose "第一个需求"`，或者需求还不清楚时先 `/opsx:explore`；不熟悉流程时用 `/opsx:onboard`。装了 mattpocock 时补一句：需求说不清时先用 `grill-with-docs` 问清楚再提案；**不要运行 `/setup-matt-pocock-skills`**（本项目用不到它写的配置）
