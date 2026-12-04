@@ -127,7 +127,7 @@ rsh-kickstart/
     └─ 改前查调用方（CodeGraph）、核对 API（context7）
    ```
 
-   一次只改一件事；不强制先写测试；半天做不完的才在 `docs/changes/` 写几行备忘。
+   一次只改一件事；不强制先写测试；半天做不完、要跨天接的需求，建 `docs/changes/YYYY-MM-DD-名字.md`（目标、不做什么、怎么算完、进度、决策），开工先读它，收工前更新它。
 
 2. **`## 工具使用方法`**：一张"场景 → 首选工具"对照表，规定按场景**优先使用** context7（库和框架文档）、searchcode（公开仓库代码搜索）、exa（网页搜索）、CodeGraph（本项目代码）、grill-with-docs（需求说不清时），而不是凭记忆作答或使用内置的 WebSearch / WebFetch / Grep；后面是每个工具的详细用法（具体的工具名、命令）。
 
